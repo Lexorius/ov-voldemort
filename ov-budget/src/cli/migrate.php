@@ -3143,6 +3143,47 @@ SQL);
         $say('Drei Arten von technischem Material als Anfang angelegt.');
     }
     $merken('116_technisches_material');
+
+    /* ---------- 117: Material auf Fahrzeugen und an der Stein.APP, Merkmal Ausstattungskatalog ---------- */
+    if (ovb_table_exists($pdo, 'material') && !ovb_column_exists($pdo, 'material', 'vehicle_id')) {
+        $pdo->exec("ALTER TABLE material
+            ADD COLUMN vehicle_id INT UNSIGNED NULL AFTER standort_id,
+            ADD COLUMN stein_asset_id VARCHAR(60) NULL AFTER vehicle_id,
+            ADD COLUMN stein_name VARCHAR(150) NOT NULL DEFAULT '' AFTER stein_asset_id,
+            ADD COLUMN stein_status VARCHAR(60) NOT NULL DEFAULT '' AFTER stein_name,
+            ADD COLUMN katalog TINYINT(1) NOT NULL DEFAULT 0 AFTER stein_status,
+            ADD UNIQUE KEY uq_material_stein (stein_asset_id),
+            ADD KEY idx_material_vehicle (vehicle_id)");
+        $say('Technisches Material lässt sich Fahrzeugen und Einträgen der Stein.APP zuordnen.');
+    }
+    if (ovb_table_exists($pdo, 'vehicles') && ovb_table_exists($pdo, 'material') && ovb_column_exists($pdo, 'material', 'vehicle_id')
+        && !ovb_constraint_exists($pdo, 'material', 'fk_material_vehicle')) {
+        $pdo->exec('ALTER TABLE material ADD CONSTRAINT fk_material_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE SET NULL');
+    }
+    if (ovb_table_exists($pdo, 'vehicles') && !ovb_column_exists($pdo, 'vehicles', 'katalog')) {
+        $pdo->exec('ALTER TABLE vehicles ADD COLUMN katalog TINYINT(1) NOT NULL DEFAULT 0 AFTER extra');
+        $say('Fahrzeuge und Material bekommen das Merkmal „Ausstattungskatalog".');
+    }
+    // Weitere Arten als Auslieferung: einmal, und nur, was es dem Namen nach noch nicht gibt
+    if (!$erledigt('117_material_fahrzeug_stein_katalog') && ovb_table_exists($pdo, 'material_arten')) {
+        $st = $pdo->prepare('INSERT IGNORE INTO material_arten (name, felder, sort_order) VALUES (?,?,?)');
+        $neu = 0;
+        $platz = 40;
+        foreach (require __DIR__ . '/material_arten.php' as $name => $felder) {
+            $st->execute([$name, $felder, $platz]);
+            $neu += $st->rowCount();
+            $platz += 10;
+        }
+        // Pumpe und EGS bekommen weitere Eigenschaften – nur, solange dort noch der ausgelieferte Text steht
+        $st = $pdo->prepare('UPDATE material_arten SET felder = CONCAT(felder, ?) WHERE name = ? AND felder = ?');
+        $st->execute(["\nschmutzwasser|für Schmutzwasser|bool\nkorn|Korngröße bis (mm)|number\ngewicht|Gewicht (kg)|number", 'Pumpe',
+            "foerderleistung|Förderleistung (l/min)|number\nfoerderhoehe|Förderhöhe (m)|number\nantrieb|Antrieb|text\nanschluss|Schlauchanschluss|text"]);
+        $st->execute(["\nsystem|System (Plettac, Layher)|text\nbausatz|Bausatz / Modul|text", 'Einsatzgerüstsystem (EGS)', "bauteil|Bauteil|text\nlaenge|Länge (m)|number"]);
+        if ($neu > 0) {
+            $say($neu . ' weitere Arten von technischem Material angelegt (Stromerzeuger, Anbaugeräte, Zelte …).');
+        }
+    }
+    $merken('117_material_fahrzeug_stein_katalog');
 }
 
 /**

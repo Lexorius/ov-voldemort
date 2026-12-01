@@ -236,7 +236,11 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - **Geräte und Material** neben den Fahrzeugen: Pumpen, Aggregate, Sandsäcke,
   EGS – mit Menge und Einheit, Fachgruppe und Lagerort
 - **Eigenschaften je Art**, frei festlegbar: eine Pumpe hat eine
-  Förderleistung, ein Sandsack eine Füllung
+  Förderleistung, ein Sandsack eine Füllung – sechzehn Arten ab Werk
+- **Auf Fahrzeugen verlastet** (steht dann in der Fahrzeugakte) und mit
+  **Einträgen der Stein.APP** verknüpfbar, deren Status mitgeführt wird
+- Merkmal **Ausstattungskatalog** an Material und Fahrzeugen als Vorarbeit
+  für den Katalog der Fachberater
 
 ### Tankkarten und Ladekarten
 - **Mehrere Anbieter** (DKV, UTA, Shell, Aral, TotalEnergies, EnBW, Ladenetze …)

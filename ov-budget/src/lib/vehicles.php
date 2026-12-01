@@ -64,6 +64,7 @@ const FZ_JOURNAL_FELDER = [
     'uvv_bis'           => 'UVV gültig bis',
     'standort'          => 'Standort',
     'is_active'         => 'Im Dienst',
+    'katalog'           => 'Im Ausstattungskatalog',
 ];
 
 function vehicle_find(int $id): ?array
@@ -611,7 +612,7 @@ function vehicle_field_text(string $feld, mixed $wert): string
     if (str_ends_with($feld, '_id')) {
         return list_label((int)$wert, '');
     }
-    if ($feld === 'is_active') {
+    if ($feld === 'is_active' || $feld === 'katalog') {
         return $wert ? 'ja' : 'nein';
     }
     if ($feld === 'kraftstoff') {
@@ -736,6 +737,7 @@ function vehicle_save_from_post(?array $existing, array $user): array
         'symbol_id'         => vehicle_symbol_pruefen(post_int('symbol_id')),
         'notiz'             => post_str('notiz'),
         'extra'             => extra_from_post(vehicle_extra_fields()),
+        'katalog'           => post_bool('katalog'),
         'is_active'         => post_bool('is_active'),
     ];
     $data['ausgemustert_am'] = $data['is_active'] ? null : (post_date('ausgemustert_am') ?: date('Y-m-d'));

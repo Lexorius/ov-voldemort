@@ -1,5 +1,8 @@
 <?php
-/** @var array $material @var ?array $art @var array $arten @var array $felder @var array $extra @var array $standorte @var array $errors */
+/** @var array $material @var ?array $art @var array $arten @var array $felder @var array $extra @var array $standorte @var array $errors
+ *  @var array $fahrzeuge @var bool $steinAn @var array $steinFrei */
+$fzId = (int)($material['vehicle_id'] ?? 0);
+$steinId = trim((string)($material['stein_asset_id'] ?? ''));
 $isNew = empty($material['id']);
 $artId = (int)($art['id'] ?? 0);
 $aktive = array_values(array_filter($standorte, static fn($x) => (int)$x['is_active'] === 1 || (int)$x['id'] === (int)($material['standort_id'] ?? 0)));
@@ -22,6 +25,7 @@ $mengeText = $menge === null || $menge === '' ? '' : (is_numeric($menge) ? num_i
   <form class="card card--tight" method="get" data-autosubmit>
     <input type="hidden" name="p" value="material_edit">
     <?php if (!$isNew): ?><input type="hidden" name="id" value="<?= (int)$material['id'] ?>"><?php endif; ?>
+    <?php if ($isNew && $fzId): ?><input type="hidden" name="vehicle_id" value="<?= $fzId ?>"><?php endif; ?>
     <div class="field" style="margin:0">
       <label for="art_wahl">Art</label>
       <select id="art_wahl" name="art_id">
@@ -88,6 +92,36 @@ $mengeText = $menge === null || $menge === '' ? '' : (is_numeric($menge) ? num_i
         <?php endif; ?>
       </div>
     </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="vehicle_id">Verlastet auf Fahrzeug</label>
+        <select id="vehicle_id" name="vehicle_id">
+          <option value="">– auf keinem Fahrzeug –</option>
+          <?php foreach ($fahrzeuge as $v): ?>
+            <option value="<?= (int)$v['id'] ?>" <?= (int)$v['id'] === $fzId ? 'selected' : '' ?>><?= e((string)$v['bezeichnung']) ?><?= trim((string)($v['kennzeichen'] ?? '')) !== '' ? ' · ' . e((string)$v['kennzeichen']) : '' ?></option>
+          <?php endforeach; ?>
+          <?php if ($fzId && !in_array($fzId, array_map('intval', array_column($fahrzeuge, 'id')), true)): ?>
+            <option value="<?= $fzId ?>" selected><?= e((string)($material['fahrzeug_name'] ?? '') ?: 'Fahrzeug Nr. ' . $fzId) ?> (nicht im Dienst)</option>
+          <?php endif; ?>
+        </select>
+        <small class="muted">Das Material steht dann auch in der Fahrzeugakte.</small>
+      </div>
+      <?php if ($steinAn || $steinId !== ''): ?>
+        <div class="field">
+          <label for="stein_asset_id">Eintrag der Stein.APP</label>
+          <select id="stein_asset_id" name="stein_asset_id">
+            <option value="">– nicht verknüpft –</option>
+            <?php if ($steinId !== '' && !isset($steinFrei[$steinId])): ?>
+              <option value="<?= e($steinId) ?>" selected><?= e(trim((string)($material['stein_name'] ?? '')) ?: $steinId) ?></option>
+            <?php endif; ?>
+            <?php foreach ($steinFrei as $sid => $a): ?>
+              <option value="<?= e((string)$sid) ?>" <?= (string)$sid === $steinId ? 'selected' : '' ?>><?= e((string)$a['name']) ?><?= trim((string)$a['funk']) !== '' ? ' · ' . e((string)$a['funk']) : '' ?></option>
+            <?php endforeach; ?>
+          </select>
+          <small class="muted">Zur Wahl stehen die Einträge der Stein.APP, die noch zu keinem Fahrzeug und keinem Material gehören. Der Abgleich führt Namen und Status mit.</small>
+        </div>
+      <?php endif; ?>
+    </div>
   </section>
 
   <?php if ($felder): ?>
@@ -119,6 +153,11 @@ $mengeText = $menge === null || $menge === '' ? '' : (is_numeric($menge) ? num_i
       <label for="notiz">Notiz</label>
       <textarea id="notiz" name="notiz" rows="2"><?= e((string)($material['notiz'] ?? '')) ?></textarea>
     </div>
+    <div class="field field--check">
+      <input type="checkbox" id="katalog" name="katalog" value="1" <?= !empty($material['katalog']) ? 'checked' : '' ?>>
+      <label for="katalog">In den Ausstattungskatalog für die Fachberater aufnehmen</label>
+    </div>
+    <small class="muted" style="margin-top:-.6rem">Vorerst nur ein Merkmal – der Katalog selbst folgt, sobald seine Vorlage vorliegt.</small>
     <div class="field field--check">
       <input type="checkbox" id="is_active" name="is_active" value="1" <?= (int)($material['is_active'] ?? 1) === 1 ? 'checked' : '' ?>>
       <label for="is_active">Im Bestand</label>

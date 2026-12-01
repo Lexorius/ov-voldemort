@@ -1328,6 +1328,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
   divera_lng        DECIMAL(9,6) NULL,
   notiz             TEXT         NULL,
   extra             TEXT         NULL,
+  -- soll spaeter im Ausstattungskatalog fuer die Fachberater stehen
+  katalog           TINYINT(1)   NOT NULL DEFAULT 0,
   opta              VARCHAR(60)  NOT NULL DEFAULT '',
   ric               VARCHAR(30)  NOT NULL DEFAULT '',
   divera_vehicle_id INT UNSIGNED NULL,
@@ -2426,6 +2428,14 @@ CREATE TABLE IF NOT EXISTS material (
   einheit       VARCHAR(20)   NOT NULL DEFAULT '',
   fachgruppe_id INT UNSIGNED  NULL,
   standort_id   INT UNSIGNED  NULL,
+  -- verlastet auf diesem Fahrzeug; der Lagerort bleibt der Platz in der Unterkunft
+  vehicle_id    INT UNSIGNED  NULL,
+  -- Eintrag der Stein.APP, zu dem dieses Material gehoert; der Abgleich haelt Namen und Status aktuell
+  stein_asset_id VARCHAR(60)  NULL,
+  stein_name    VARCHAR(150)  NOT NULL DEFAULT '',
+  stein_status  VARCHAR(60)   NOT NULL DEFAULT '',
+  -- soll spaeter im Ausstattungskatalog fuer die Fachberater stehen
+  katalog       TINYINT(1)    NOT NULL DEFAULT 0,
   notiz         TEXT          NULL,
   extra         TEXT          NULL,
   is_active     TINYINT(1)    NOT NULL DEFAULT 1,
@@ -2434,9 +2444,12 @@ CREATE TABLE IF NOT EXISTS material (
   created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_material_stein (stein_asset_id),
   KEY idx_material_art (art_id, bezeichnung),
   KEY idx_material_fg (fachgruppe_id),
   KEY idx_material_standort (standort_id),
+  KEY idx_material_vehicle (vehicle_id),
+  CONSTRAINT fk_material_vehicle  FOREIGN KEY (vehicle_id)    REFERENCES vehicles(id)       ON DELETE SET NULL,
   CONSTRAINT fk_material_art      FOREIGN KEY (art_id)        REFERENCES material_arten(id) ON DELETE SET NULL,
   CONSTRAINT fk_material_fg       FOREIGN KEY (fachgruppe_id) REFERENCES list_items(id)     ON DELETE SET NULL,
   CONSTRAINT fk_material_standort FOREIGN KEY (standort_id)   REFERENCES standorte(id)      ON DELETE SET NULL,

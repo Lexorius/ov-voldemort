@@ -1485,8 +1485,13 @@ gespeichert wird), dann die **Beschriftung**, dann der **Typ**: `text`,
 `textarea` (mehrere Zeilen), `number`, `bool` (Haken) oder `date`. Fehlt der
 Typ, ist es Text. Die Beschriftung lässt sich jederzeit ändern; wer den
 Schlüssel ändert, verliert die schon eingetragenen Werte dieser Eigenschaft.
-Zum Anfang sind drei Arten angelegt – Pumpe, Sandsäcke, Einsatzgerüstsystem –,
-die sich ändern und löschen lassen.
+Zum Anfang sind sechzehn Arten angelegt, die sich ändern und löschen lassen:
+Pumpe, Sandsäcke, Einsatzgerüstsystem, Stromerzeuger, Anbaugerät (für
+Radlader, Bagger, Ladekran), Boot, Arbeitskorb, Hubwagen, Hochdruckreiniger,
+Schüttmulde, Betonbearbeitung, Motorkettensäge, Wassersauger, Zelt, Feldbett
+und Rasentraktor – jede mit Eigenschaften, die zu ihr passen (ein
+Stromerzeuger hat kVA, Tankinhalt und Laufzeit, ein Zelt Grundfläche und
+Plätze). Eine gelöschte Art kommt mit einem Update nicht wieder.
 
 **Ein Eintrag.** Bezeichnung, Inventar- oder Seriennummer, Hersteller und
 Modell, **Menge und Einheit** (für Material in Mengen: 500 Stück, 40 m – bei
@@ -1495,6 +1500,30 @@ Stell- und Lagerplätzen, Notiz – und darunter die Eigenschaften der gewählte
 Art. Die Art steht ganz oben im Formular; ein Wechsel lädt es mit den
 Eigenschaften der neuen Art neu, deshalb zuerst die Art wählen. *Im Bestand*
 aus heißt ausgemustert oder verbraucht: Der Eintrag bleibt zum Nachschlagen.
+
+**Auf einem Fahrzeug.** *Verlastet auf Fahrzeug* ordnet den Eintrag einem
+Fahrzeug zu. Er steht dann auch in der Fahrzeugakte im Abschnitt *Technisches
+Material*; von dort legt *+ Material* einen neuen Eintrag an, bei dem das
+Fahrzeug schon gewählt ist. Der Lagerort bleibt daneben bestehen – er ist der
+Platz in der Unterkunft. Wird das Fahrzeug gelöscht, bleibt das Material und
+steht danach auf keinem Fahrzeug.
+
+**An der Stein.APP.** Ist der Abgleich mit der Stein.APP eingeschaltet, lässt
+sich ein Eintrag mit einem **Eintrag der Stein.APP** verknüpfen – etwa ein
+Stromerzeuger oder ein Anhänger voll Material, der dort als eigenes Fahrzeug
+geführt wird. Zur Wahl stehen die Einträge, die noch zu keinem Fahrzeug und
+keinem Material gehören. Der Abgleich führt Namen und Status am Material mit
+(in der Liste als *Stein.APP: …*) und behandelt den Eintrag nicht mehr als
+Fahrzeug: Er wird keinem Fahrzeug zugeordnet, nicht als Fahrzeugakte angelegt
+und steht unter *Verwaltung → Stein.APP* nicht mehr als offen. Geschrieben
+wird in die Stein.APP dabei nichts. Wird die Verknüpfung gelöst oder das
+Material gelöscht, steht der Eintrag wieder zur Wahl.
+
+**Ausstattungskatalog.** Der Haken *In den Ausstattungskatalog für die
+Fachberater aufnehmen* steht am Material und ebenso an jedem Fahrzeug. Er ist
+vorerst nur ein Merkmal: Er legt fest, was später im Katalog erscheinen soll.
+Den Katalog selbst gibt es noch nicht – er entsteht, sobald seine Vorlage
+vorliegt.
 
 **Die Liste** ist nach Arten geordnet und zeigt je Eintrag die ausgefüllten
 Eigenschaften. Gefiltert wird nach Art, Fachgruppe und Bestand; die Suche

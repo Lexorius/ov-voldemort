@@ -190,7 +190,8 @@ Connector braucht beim Hoster 8.4.28 oder neuer.
 * **Technisches Material** – Geräte wie Pumpen und Aggregate und Material in
   Mengen wie Sandsäcke oder EGS. Jede Art hat ihre eigenen, frei festlegbaren
   Eigenschaften (eine Pumpe eine Förderleistung, ein Sandsack eine Füllung);
-  dazu Menge und Einheit, Fachgruppe und Lagerort.
+  dazu Menge und Einheit, Fachgruppe und Lagerort. Auf Fahrzeugen verlastbar,
+  mit Einträgen der Stein.APP verknüpfbar, sechzehn Arten ab Werk.
 * **Tankkarten und Ladekarten** – mehrere Anbieter (DKV, UTA, Shell, Aral,
   Ladenetze …), Freischaltung für Kraftstoff, Laden oder beides, Zuordnung
   zu einem oder mehreren Fahrzeugen, PIN verdeckt, Warnung vor Ablauf,

@@ -66,11 +66,13 @@ function material_art_delete(array $art): void
 
 function material_select(): string
 {
-    return 'SELECT m.*, a.name AS art_name, a.felder AS art_felder, fg.label AS fachgruppe_label, fg.color AS fachgruppe_color, s.name AS standort_name
+    return 'SELECT m.*, a.name AS art_name, a.felder AS art_felder, fg.label AS fachgruppe_label, fg.color AS fachgruppe_color, s.name AS standort_name,
+                   v.bezeichnung AS fahrzeug_name
             FROM material m
             LEFT JOIN material_arten a ON a.id = m.art_id
             LEFT JOIN list_items fg ON fg.id = m.fachgruppe_id
-            LEFT JOIN standorte s ON s.id = m.standort_id';
+            LEFT JOIN standorte s ON s.id = m.standort_id
+            LEFT JOIN vehicles v ON v.id = m.vehicle_id';
 }
 
 function material_find(?int $id): ?array
@@ -78,7 +80,7 @@ function material_find(?int $id): ?array
     return $id ? db_row(material_select() . ' WHERE m.id = ?', [$id]) : null;
 }
 
-/** Liste mit Filtern: q (Bezeichnung, Kennung, Hersteller, Modell, Notiz), art_id, fachgruppe_id, aktiv ('alle' zeigt auch Ausgemustertes) */
+/** Liste mit Filtern: q (Bezeichnung, Kennung, Hersteller, Modell, Notiz), art_id, fachgruppe_id, vehicle_id, aktiv ('alle' zeigt auch Ausgemustertes) */
 function material_query(array $f = []): array
 {
     $w = [];
@@ -95,6 +97,10 @@ function material_query(array $f = []): array
     if (!empty($f['fachgruppe_id'])) {
         $w[] = 'm.fachgruppe_id = ?';
         $p[] = (int)$f['fachgruppe_id'];
+    }
+    if (!empty($f['vehicle_id'])) {
+        $w[] = 'm.vehicle_id = ?';
+        $p[] = (int)$f['vehicle_id'];
     }
     if (($f['aktiv'] ?? 'aktiv') !== 'alle') {
         $w[] = 'm.is_active = 1';
@@ -150,10 +156,29 @@ function material_save_from_post(?array $m, array $user): array
     if ($menge !== null && ($menge < 0 || $menge > 999999999)) {
         $fehler[] = 'Die Menge ist keine brauchbare Zahl.';
     }
+    $fahrzeug = post_int('vehicle_id') ?: null;
+    if ($fahrzeug && !db_val('SELECT id FROM vehicles WHERE id = ?', [$fahrzeug])) {
+        $fehler[] = 'Dieses Fahrzeug gibt es nicht (mehr).';
+    }
+    // Stein.APP nur anfassen, wenn das Formular die Auswahl zeigte – sonst ginge die Verknüpfung beim Speichern verloren
+    $stein = [];
+    $bisher = trim((string)($m['stein_asset_id'] ?? ''));
+    $gewaehlt = trim(post_str('stein_asset_id'));
+    if (array_key_exists('stein_asset_id', $_POST) && $gewaehlt !== $bisher) {
+        $eintrag = $gewaehlt === '' ? null : (material_stein_frei()[$gewaehlt] ?? null);
+        if ($gewaehlt !== '' && !$eintrag) {
+            $fehler[] = 'Dieser Eintrag der Stein.APP ist nicht (mehr) frei.';
+        }
+        $stein = [
+            'stein_asset_id' => $gewaehlt !== '' ? $gewaehlt : null,
+            'stein_name'     => mb_substr((string)($eintrag['name'] ?? ''), 0, 150),
+            'stein_status'   => mb_substr((string)($eintrag['status'] ?? ''), 0, 60),
+        ];
+    }
     if ($fehler) {
         return [null, $fehler];
     }
-    $daten = [
+    $daten = $stein + [
         'art_id'        => $art ? (int)$art['id'] : null,
         'bezeichnung'   => $bezeichnung,
         'kennung'       => mb_substr(trim(post_str('kennung')), 0, 60),
@@ -163,6 +188,8 @@ function material_save_from_post(?array $m, array $user): array
         'einheit'       => mb_substr(trim(post_str('einheit')), 0, 20),
         'fachgruppe_id' => post_int('fachgruppe_id') ?: null,
         'standort_id'   => post_int('standort_id') ?: null,
+        'vehicle_id'    => $fahrzeug,
+        'katalog'       => post_bool('katalog'),
         'notiz'         => post_str('notiz'),
         'extra'         => extra_from_post(material_art_felder($art)),
         'is_active'     => post_bool('is_active'),
@@ -171,6 +198,9 @@ function material_save_from_post(?array $m, array $user): array
     if ($m) {
         $id = (int)$m['id'];
         db_update('material', $daten, 'id = ?', [$id]);
+        if ($stein) {
+            material_stein_freigeben($m);
+        }
         audit('material.bearbeitet', 'material', $id, $bezeichnung);
     } else {
         $daten['created_by'] = (int)$user['id'];
@@ -183,5 +213,46 @@ function material_save_from_post(?array $m, array $user): array
 function material_delete(array $m): void
 {
     db_exec('DELETE FROM material WHERE id = ?', [(int)$m['id']]);
+    material_stein_freigeben($m);
     audit('material.geloescht', 'material', (int)$m['id'], (string)$m['bezeichnung']);
+}
+
+/* ==================================================================== */
+/* Stein.APP                                                             */
+/* ==================================================================== */
+
+/** Material mit einem Eintrag der Stein.APP: [assetId => ['id', 'stein_asset_id', 'stein_name', 'stein_status']] */
+function material_stein_verknuepft(): array
+{
+    return array_column(db_all('SELECT id, stein_asset_id, stein_name, stein_status FROM material WHERE stein_asset_id IS NOT NULL'), null, 'stein_asset_id');
+}
+
+/** Was der Abgleich am Material mitführt: Name und Status des Eintrags. Reine Funktion. */
+function material_stein_stand(array $asset): array
+{
+    return [
+        'stein_name'   => mb_substr(stein_vehicle_label($asset), 0, 150),
+        'stein_status' => !empty($asset['deleted']) ? 'in der Stein.APP gelöscht' : mb_substr(stein_value_text('status', $asset['status'] ?? ''), 0, 60),
+    ];
+}
+
+/** Einträge der Stein.APP, die noch frei sind – weder Fahrzeug noch Material, nicht gelöscht: [assetId => eintrag] */
+function material_stein_frei(): array
+{
+    $frei = [];
+    foreach (stein_pending_assets() as $a) {
+        if (empty($a['geloescht'])) {
+            $frei[(string)$a['id']] = $a;
+        }
+    }
+    return $frei;
+}
+
+/** Den bisherigen Eintrag der Stein.APP gleich wieder zur Wahl stellen, statt auf den nächsten Abgleich zu warten */
+function material_stein_freigeben(array $m): void
+{
+    $assetId = trim((string)($m['stein_asset_id'] ?? ''));
+    if ($assetId !== '') {
+        stein_offen_merken(['id' => $assetId, 'name' => (string)($m['stein_name'] ?? ''), 'status' => (string)($m['stein_status'] ?? '')]);
+    }
 }

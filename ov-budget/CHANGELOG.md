@@ -1,5 +1,36 @@
 # Änderungsverlauf
 
+## 2.1.97.0
+
+- **Technisches Material auf Fahrzeugen:** Je Eintrag lässt sich wählen, auf
+  welchem Fahrzeug er verlastet ist. Die Liste zeigt das Fahrzeug mit Verweis
+  auf die Akte, und die Fahrzeugakte bekommt einen Abschnitt *Technisches
+  Material* mit allem, was auf dem Fahrzeug liegt – samt *+ Material*, das
+  das Fahrzeug gleich vorwählt. Der Lagerort bleibt daneben bestehen.
+- **Technisches Material an der Stein.APP:** Ein Eintrag lässt sich mit einem
+  Eintrag der Stein.APP verknüpfen. Zur Wahl stehen die, die noch zu keinem
+  Fahrzeug und keinem Material gehören. Der Abgleich führt Namen und Status
+  am Material mit und behandelt den Eintrag nicht mehr als Fahrzeug: Er wird
+  nicht über die Bezeichnung einem Fahrzeug zugeordnet, nicht als
+  Fahrzeugakte angelegt und steht unter *Verwaltung → Stein.APP* nicht mehr
+  als offen. Wird die Verknüpfung gelöst oder das Material gelöscht, steht
+  der Eintrag sofort wieder zur Wahl.
+- **Merkmal „Ausstattungskatalog":** Fahrzeuge und technisches Material
+  haben einen Haken *In den Ausstattungskatalog für die Fachberater
+  aufnehmen*. Vorerst ist das nur ein Merkmal, sichtbar in Liste und Akte –
+  der Katalog selbst folgt, sobald seine Vorlage vorliegt. Am Fahrzeug steht
+  die Änderung im Journal.
+- **Mehr Arten ab Werk:** Zu Pumpe, Sandsäcken und EGS kommen dreizehn Arten
+  mit passenden Eigenschaften – Stromerzeuger, Anbaugerät (für Radlader,
+  Bagger, Ladekran), Boot, Arbeitskorb, Hubwagen, Hochdruckreiniger,
+  Schüttmulde, Betonbearbeitung, Motorkettensäge, Wassersauger, Zelt,
+  Feldbett, Rasentraktor. Angelegt wird einmal und nur, was es dem Namen
+  nach noch nicht gibt; danach lassen sie sich ändern und löschen. Pumpe und
+  EGS bekommen weitere Eigenschaften (Schmutzwasser, Korngröße, Gewicht;
+  System, Bausatz) – aber nur, wenn dort noch der ausgelieferte Text steht.
+- Wanderung 117: Spalten `vehicle_id`, `stein_asset_id`, `stein_name`,
+  `stein_status`, `katalog` an `material`, `katalog` an `vehicles`.
+
 ## 2.1.96.0
 
 - **Neu: Technisches Material.** Ein eigenes Modul neben den Fahrzeugen für

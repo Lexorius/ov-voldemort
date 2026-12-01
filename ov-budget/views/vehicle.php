@@ -44,6 +44,7 @@ $tanken ??= ['anzahl' => 0, 'eintraege' => [], 'verbrauch' => null, 'strecke' =>
       <?php if ($vehicle['stein_asset_id']): ?>
         <span class="badge badge--outline">Stein.APP<?= $vehicle['stein_sync_at'] ? ' · ' . e(de_datetime($vehicle['stein_sync_at'])) : '' ?></span>
       <?php endif; ?>
+      <?php if (!empty($vehicle['katalog'])): ?><span class="badge badge--outline">Ausstattungskatalog</span><?php endif; ?>
       <?php if (!(int)$vehicle['is_active']): ?><span class="badge badge--muted">ausgemustert</span><?php endif; ?>
     </p>
   </div>
@@ -488,6 +489,45 @@ $tanken ??= ['anzahl' => 0, 'eintraege' => [], 'verbrauch' => null, 'strecke' =>
             <td class="small"><?= $gesehen['stufe'] === 'nie'
                 ? '<span class="muted">–</span>'
                 : e(de_date(substr((string)$r['zuletzt_gesehen'], 0, 10))) ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php if (($verlastet ?? []) || can('manage_material')): ?>
+<section class="card" id="material">
+  <div class="card__head">
+    <h2>Technisches Material</h2>
+    <div class="btnrow">
+      <span class="muted small"><?= count($verlastet ?? []) ?></span>
+      <?php if (can('manage_material')): ?>
+        <a class="btn btn--sec btn--sm" href="<?= e(url('material_edit', ['vehicle_id' => $vehicle['id']])) ?>">+ Material</a>
+      <?php endif; ?>
+    </div>
+  </div>
+  <?php if (!($verlastet ?? [])): ?>
+    <div class="empty">Auf diesem Fahrzeug ist kein technisches Material verlastet.</div>
+  <?php else: ?>
+    <div class="tablewrap">
+      <table class="data">
+        <thead><tr><th>Bezeichnung</th><th>Art</th><th class="num">Menge</th></tr></thead>
+        <tbody>
+        <?php foreach ($verlastet as $m): ?>
+          <tr>
+            <td>
+              <?php if (can('manage_material')): ?>
+                <a href="<?= e(url('material_edit', ['id' => $m['id']])) ?>"><strong><?= e((string)$m['bezeichnung']) ?></strong></a>
+              <?php else: ?>
+                <strong><?= e((string)$m['bezeichnung']) ?></strong>
+              <?php endif; ?>
+              <?php if (trim((string)$m['kennung']) !== ''): ?><div class="small muted">Nr. <?= e((string)$m['kennung']) ?></div><?php endif; ?>
+            </td>
+            <td class="small"><?= e((string)($m['art_name'] ?? '')) ?: '<span class="muted">–</span>' ?></td>
+            <td class="num nowrap"><?= e(material_menge_text($m)) ?: '–' ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

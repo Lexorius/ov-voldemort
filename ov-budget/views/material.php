@@ -61,7 +61,7 @@ $letzteArt = false;
   <div class="card">
     <div class="tablewrap">
       <table class="data">
-        <thead><tr><th>Bezeichnung</th><th>Eigenschaften</th><th class="num">Menge</th><th>Fachgruppe</th><th>Lagerort</th><?php if ($darf): ?><th></th><?php endif; ?></tr></thead>
+        <thead><tr><th>Bezeichnung</th><th>Eigenschaften</th><th class="num">Menge</th><th>Fachgruppe</th><th>Lagerort, Fahrzeug</th><?php if ($darf): ?><th></th><?php endif; ?></tr></thead>
         <tbody>
         <?php foreach ($material as $m):
             $artId = (int)($m['art_id'] ?? 0);
@@ -73,8 +73,12 @@ $letzteArt = false;
             <td>
               <strong><?= e((string)$m['bezeichnung']) ?></strong>
               <?php if ((int)$m['is_active'] !== 1): ?> <span class="badge badge--outline">ausgemustert</span><?php endif; ?>
+              <?php if (!empty($m['katalog'])): ?> <span class="badge badge--outline">Ausstattungskatalog</span><?php endif; ?>
               <?php $zusatz = array_filter([(string)$m['hersteller'], (string)$m['modell'], (string)$m['kennung'] !== '' ? 'Nr. ' . (string)$m['kennung'] : '']); ?>
               <?php if ($zusatz): ?><div class="small muted"><?= e(implode(' · ', $zusatz)) ?></div><?php endif; ?>
+              <?php if (trim((string)($m['stein_asset_id'] ?? '')) !== ''): ?>
+                <div class="small muted">Stein.APP: <?= e(trim((string)$m['stein_name']) ?: (string)$m['stein_asset_id']) ?><?= trim((string)$m['stein_status']) !== '' ? ' – ' . e((string)$m['stein_status']) : '' ?></div>
+              <?php endif; ?>
             </td>
             <td class="small">
               <?php foreach ($eigenschaften as [$label, $wert]): ?>
@@ -84,7 +88,12 @@ $letzteArt = false;
             </td>
             <td class="num nowrap"><?= e(material_menge_text($m)) ?: '–' ?></td>
             <td><?= !empty($m['fachgruppe_label']) ? badge(['label' => $m['fachgruppe_label'], 'color' => $m['fachgruppe_color'] ?? '']) : '<span class="muted">–</span>' ?></td>
-            <td class="small"><?= e((string)($m['standort_name'] ?? '')) ?: '<span class="muted">–</span>' ?></td>
+            <td class="small">
+              <?= e((string)($m['standort_name'] ?? '')) ?: (empty($m['vehicle_id']) ? '<span class="muted">–</span>' : '') ?>
+              <?php if (!empty($m['vehicle_id'])): ?>
+                <div>auf <a href="<?= e(url('vehicle', ['id' => $m['vehicle_id']])) ?>"><?= e((string)($m['fahrzeug_name'] ?? '') ?: 'Fahrzeug Nr. ' . (int)$m['vehicle_id']) ?></a></div>
+              <?php endif; ?>
+            </td>
             <?php if ($darf): ?>
               <td class="nowrap"><a class="btn btn--sec btn--sm" href="<?= e(url('material_edit', ['id' => $m['id']])) ?>" aria-label="<?= e((string)$m['bezeichnung']) ?> bearbeiten">Bearbeiten</a></td>
             <?php endif; ?>

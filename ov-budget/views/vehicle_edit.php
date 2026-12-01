@@ -222,6 +222,11 @@ $isNew = empty($vehicle['id']);
       <textarea id="notiz" name="notiz" rows="3"><?= e((string)$vehicle['notiz']) ?></textarea>
     </div>
     <div class="field field--check">
+      <input type="checkbox" id="katalog" name="katalog" value="1" <?= !empty($vehicle['katalog']) ? 'checked' : '' ?>>
+      <label for="katalog">In den Ausstattungskatalog für die Fachberater aufnehmen</label>
+    </div>
+    <small class="muted" style="margin-top:-.6rem">Vorerst nur ein Merkmal – der Katalog selbst folgt, sobald seine Vorlage vorliegt.</small>
+    <div class="field field--check">
       <input type="checkbox" id="is_active" name="is_active" value="1" <?= !empty($vehicle['is_active']) ? 'checked' : '' ?>>
       <label for="is_active">Im Dienst</label>
     </div>

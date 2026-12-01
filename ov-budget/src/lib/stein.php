@@ -505,10 +505,20 @@ function stein_sync_locked(float $start): array
     $nichtAnlegen = stein_nicht_anlegen();
     // Fahrzeuge ohne Verknüpfung – um Vorhandenes zu finden, statt es doppelt anzulegen
     $unverknuepft = db_all("SELECT id, bezeichnung, funkrufname, kennzeichen, is_active, stein_asset_id FROM vehicles WHERE stein_asset_id IS NULL OR stein_asset_id = ''");
+    $material = material_stein_verknuepft();
 
     foreach ($assets as $asset) {
         $assetId = trim((string)($asset['id'] ?? ''));
         if ($assetId === '') {
+            continue;
+        }
+        if (isset($material[$assetId])) {
+            // Gehört zu technischem Material: Namen und Status mitführen, nie als Fahrzeug erkennen oder anlegen
+            $stand = material_stein_stand($asset);
+            if ($stand['stein_name'] !== (string)$material[$assetId]['stein_name'] || $stand['stein_status'] !== (string)$material[$assetId]['stein_status']) {
+                db_update('material', $stand, 'id = ?', [(int)$material[$assetId]['id']]);
+                $aenderungen++;
+            }
             continue;
         }
         $vehicle = vehicle_by_stein($assetId);
@@ -872,16 +882,17 @@ function stein_webhook_handle(string $secret, string $body): array
     return [$res['status'] === 'fehler' ? 502 : 200, $res['message']];
 }
 
-/** Assets, die noch keinem Fahrzeug zugeordnet sind (aus dem letzten Abruf) */
+/** Assets, die noch keinem Fahrzeug und keinem technischen Material zugeordnet sind (aus dem letzten Abruf) */
 function stein_pending_assets(): array
 {
     $liste = json_decode((string)setting('stein_offene_assets', '[]'), true);
     if (!is_array($liste)) {
         return [];
     }
+    $material = material_stein_verknuepft();
     $out = [];
     foreach ($liste as $a) {
-        if (is_array($a) && ($a['id'] ?? '') !== '' && !vehicle_by_stein((string)$a['id'])) {
+        if (is_array($a) && ($a['id'] ?? '') !== '' && !isset($material[(string)$a['id']]) && !vehicle_by_stein((string)$a['id'])) {
             $out[] = $a + ['name' => '', 'status' => '', 'funk' => '', 'kennzeichen' => '', 'grund' => '', 'geloescht' => false];
         }
     }
@@ -976,6 +987,9 @@ function stein_assign(int $vehicleId, string $assetId, ?array $user = null, bool
     $vehicle = vehicle_find($vehicleId);
     if (!$vehicle) {
         return 'Fahrzeug nicht gefunden.';
+    }
+    if (isset(material_stein_verknuepft()[$assetId])) {
+        return 'Dieser Eintrag der Stein.APP gehört zu technischem Material.';
     }
     $bisher = vehicle_by_stein($assetId);
     if ($bisher && (int)$bisher['id'] === $vehicleId) {

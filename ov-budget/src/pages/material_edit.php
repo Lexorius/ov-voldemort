@@ -5,6 +5,7 @@ declare(strict_types=1);
  * Technisches Material anlegen, ändern, löschen.
  *   ?art_id=…   die Art – beim Anlegen vorgewählt, beim Bearbeiten ein Wechsel der Art:
  *               das Formular zeigt dann die Eigenschaften der neuen Art
+ *   ?vehicle_id=…  beim Anlegen aus der Fahrzeugakte: das Fahrzeug ist vorgewählt
  */
 $user = require_login();
 if (!can('manage_material')) {
@@ -45,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (!$material) {
     $material = ['id' => null, 'art_id' => null, 'bezeichnung' => '', 'kennung' => '', 'hersteller' => '', 'modell' => '',
         'menge' => null, 'einheit' => '', 'fachgruppe_id' => $user['fachgruppe_id'] ?? null, 'standort_id' => null,
+        'vehicle_id' => get_int('vehicle_id'), 'stein_asset_id' => null, 'stein_name' => '', 'katalog' => 0,
         'notiz' => '', 'extra' => null, 'is_active' => 1];
 }
 // Die Art aus der Adresse geht vor: so wechselt die Auswahl oben die Eigenschaften, ohne zu speichern
@@ -61,5 +63,8 @@ render('material_edit', [
     'felder'    => material_art_felder($art),
     'extra'     => extra_values($material),
     'standorte' => function_exists('standort_all') ? standort_all() : [],
+    'fahrzeuge' => vehicle_query(['nur_aktive' => 1]),
+    'steinAn'   => stein_enabled(),
+    'steinFrei' => stein_enabled() ? material_stein_frei() : [],
     'errors'    => $errors,
 ]);
