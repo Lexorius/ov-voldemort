@@ -1461,6 +1461,47 @@ Protokoll. Es wird im Browser gesetzt und auf dem Server am Einsatz abgelegt
 (Dateiablage › Einsätze). Gibt ein eigener Kachelserver seine Bilder nicht
 zum Auslesen frei, entsteht das PDF ohne Kartenbild.
 
+## Technisches Material
+
+Neben den Fahrzeugen führt der Ortsverband hier, was er sonst an Technik hat:
+**Geräte** wie Pumpen und Aggregate und **Material in Mengen** wie Sandsäcke
+oder das Einsatzgerüstsystem. Das Modul steht im Menü unter *Technik*. Sehen
+kann es jeder Angemeldete, pflegen die **OV-Leitung**.
+
+**Arten und Eigenschaften.** Was es gibt, legt die Leitung unter *Arten und
+Eigenschaften* fest. Jede Art hat ihre eigenen Eigenschaften – eine Pumpe eine
+Förderleistung und einen Schlauchanschluss, ein Sandsack eine Füllung. Sie
+stehen als Text an der Art, eine Zeile je Eigenschaft:
+
+```
+foerderleistung|Förderleistung (l/min)|number
+antrieb|Antrieb|text
+geprueft|geprüft am|date
+ex|Ex-geschützt|bool
+```
+
+Vorn der **Schlüssel** (ein kurzes Wort ohne Leerzeichen, unter dem der Wert
+gespeichert wird), dann die **Beschriftung**, dann der **Typ**: `text`,
+`textarea` (mehrere Zeilen), `number`, `bool` (Haken) oder `date`. Fehlt der
+Typ, ist es Text. Die Beschriftung lässt sich jederzeit ändern; wer den
+Schlüssel ändert, verliert die schon eingetragenen Werte dieser Eigenschaft.
+Zum Anfang sind drei Arten angelegt – Pumpe, Sandsäcke, Einsatzgerüstsystem –,
+die sich ändern und löschen lassen.
+
+**Ein Eintrag.** Bezeichnung, Inventar- oder Seriennummer, Hersteller und
+Modell, **Menge und Einheit** (für Material in Mengen: 500 Stück, 40 m – bei
+einem einzelnen Gerät bleibt die Menge leer), Fachgruppe, **Lagerort** aus den
+Stell- und Lagerplätzen, Notiz – und darunter die Eigenschaften der gewählten
+Art. Die Art steht ganz oben im Formular; ein Wechsel lädt es mit den
+Eigenschaften der neuen Art neu, deshalb zuerst die Art wählen. *Im Bestand*
+aus heißt ausgemustert oder verbraucht: Der Eintrag bleibt zum Nachschlagen.
+
+**Die Liste** ist nach Arten geordnet und zeigt je Eintrag die ausgefüllten
+Eigenschaften. Gefiltert wird nach Art, Fachgruppe und Bestand; die Suche
+geht über Bezeichnung, Nummer, Hersteller, Modell und Notiz.
+
+Wird eine Art gelöscht, bleibt ihr Material und steht danach unter *Ohne Art*.
+
 ## Tankkarten
 
 Tankkarten gehören zum Fuhrpark wie SIM-Karten zu den Routern – und seit es

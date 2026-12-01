@@ -129,6 +129,11 @@ $routes = [
     'verpflegung_saetze' => 'verpflegung_saetze',
     'verpflegung_satz_edit' => 'verpflegung_satz_edit',
 
+    // Technisches Material
+    'material'           => 'material',
+    'material_edit'      => 'material_edit',
+    'material_arten'     => 'material_arten',
+
     // Einsätze
     'einsaetze'          => 'einsaetze',
     'einsatz'            => 'einsatz',

@@ -102,10 +102,11 @@ con_koppeln(con_kopplungscode(), con_b64u($ovPunkt));
 $check('gekoppelt', con_gekoppelt());
 
 /* ================= Veranstaltung und Codes anmelden ================= */
+// Die Daten liegen bewusst weit in der Zukunft: Mit einer Frist im Jahr 2026 scheiterte der Test ab dem Tag danach.
 $event = [
-    'id' => 12, 'titel' => 'Jahresabschlussfeier', 'beginn' => '2026-12-05 18:00:00',
-    'ende' => '2026-12-05 23:00:00', 'ort' => 'Unterkunft', 'hinweis' => 'Bitte pünktlich',
-    'rueckmeldung_bis' => '2026-11-28', 'status' => 'geplant', 'begleiter_max' => 2,
+    'id' => 12, 'titel' => 'Jahresabschlussfeier', 'beginn' => '2099-12-05 18:00:00',
+    'ende' => '2099-12-05 23:00:00', 'ort' => 'Unterkunft', 'hinweis' => 'Bitte pünktlich',
+    'rueckmeldung_bis' => '2099-11-28', 'status' => 'geplant', 'begleiter_max' => 2,
     'kommentare_erlaubt' => 1, 'vertretung_erlaubt' => 1, 'code_laenge' => 6,
     'connector_id' => 1,
 ];
@@ -152,9 +153,9 @@ $check('Einstellungen kamen mit', (int)$einladung['veranstaltung']['begleiter_ma
     && (int)$einladung['veranstaltung']['vertretung'] === 1);
 
 /* ================= Frist ================= */
-$check('vor der Frist geht es', !con_frist_vorbei($einladung['veranstaltung'], '2026-11-01'));
-$check('am Tag der Frist noch', !con_frist_vorbei($einladung['veranstaltung'], '2026-11-28'));
-$check('danach nicht mehr', con_frist_vorbei($einladung['veranstaltung'], '2026-11-29'));
+$check('vor der Frist geht es', !con_frist_vorbei($einladung['veranstaltung'], '2099-11-01'));
+$check('am Tag der Frist noch', !con_frist_vorbei($einladung['veranstaltung'], '2099-11-28'));
+$check('danach nicht mehr', con_frist_vorbei($einladung['veranstaltung'], '2099-11-29'));
 $check('ohne Frist immer offen', !con_frist_vorbei(['bis' => ''], '2099-01-01'));
 
 /* ================= Der Browser antwortet ================= */
@@ -237,7 +238,7 @@ $check('krumme Angaben fallen raus', $res === ['veranstaltungen' => 0, 'einladun
 $lang = con_veranstaltung_saeubern([
     'kennung' => event_kennung($event), 'titel' => str_repeat('T', 500),
     'hinweis' => str_repeat('H', 5000), 'status' => 'erfunden', 'begleiter_max' => 999,
-    'bis' => 'morgen', 'beginn' => "2026-12-05 18:00:00\x00böse",
+    'bis' => 'morgen', 'beginn' => "2099-12-05 18:00:00\x00böse",
 ]);
 $check('Titel und Hinweis werden gekürzt',
     mb_strlen($lang['titel']) === 200 && mb_strlen($lang['hinweis']) === 2000);

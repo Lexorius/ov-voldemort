@@ -2401,6 +2401,49 @@ CREATE TABLE IF NOT EXISTS einsatz_auftrag_vorlagen (
   CONSTRAINT fk_eav_user    FOREIGN KEY (created_by) REFERENCES users(id)     ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Technisches Material: Geraete (Pumpen, Aggregate) und Material in Mengen (Sandsaecke, EGS).
+-- Jede Art hat ihre eigenen Eigenschaften: felder nennt sie, eine Zeile je Eigenschaft im Format
+-- schluessel|Beschriftung|typ (text, textarea, number, bool, date) - wie die Zusatzfelder der Fahrzeuge.
+CREATE TABLE IF NOT EXISTS material_arten (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name        VARCHAR(100) NOT NULL,
+  felder      TEXT         NULL,
+  sort_order  INT          NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_matart_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Ein Stueck oder ein Posten. menge und einheit fuer Material in Mengen (500 Stueck, 40 m);
+-- extra haelt die Eigenschaften seiner Art als JSON.
+CREATE TABLE IF NOT EXISTS material (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  art_id        INT UNSIGNED  NULL,
+  bezeichnung   VARCHAR(150)  NOT NULL,
+  kennung       VARCHAR(60)   NOT NULL DEFAULT '',
+  hersteller    VARCHAR(80)   NOT NULL DEFAULT '',
+  modell        VARCHAR(80)   NOT NULL DEFAULT '',
+  menge         DECIMAL(10,1) NULL,
+  einheit       VARCHAR(20)   NOT NULL DEFAULT '',
+  fachgruppe_id INT UNSIGNED  NULL,
+  standort_id   INT UNSIGNED  NULL,
+  notiz         TEXT          NULL,
+  extra         TEXT          NULL,
+  is_active     TINYINT(1)    NOT NULL DEFAULT 1,
+  created_by    INT UNSIGNED  NULL,
+  updated_by    INT UNSIGNED  NULL,
+  created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_material_art (art_id, bezeichnung),
+  KEY idx_material_fg (fachgruppe_id),
+  KEY idx_material_standort (standort_id),
+  CONSTRAINT fk_material_art      FOREIGN KEY (art_id)        REFERENCES material_arten(id) ON DELETE SET NULL,
+  CONSTRAINT fk_material_fg       FOREIGN KEY (fachgruppe_id) REFERENCES list_items(id)     ON DELETE SET NULL,
+  CONSTRAINT fk_material_standort FOREIGN KEY (standort_id)   REFERENCES standorte(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_material_cb       FOREIGN KEY (created_by)    REFERENCES users(id)          ON DELETE SET NULL,
+  CONSTRAINT fk_material_ub       FOREIGN KEY (updated_by)    REFERENCES users(id)          ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Protokoll einer Karte: wann welche Einheit oder welches Fahrzeug gesetzt, versetzt oder
 -- herausgenommen wurde – von wo nach wo, von wem. Daraus rechnet die Anwendung, wie lange
 -- jedes im Einsatz war. marker_id ist bewusst kein Fremdschluessel: die Zeilen bleiben,

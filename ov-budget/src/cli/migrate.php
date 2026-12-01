@@ -3089,6 +3089,60 @@ SQL);
         $say('Tabelle einsatz_auftrag_vorlagen angelegt.');
     }
     $merken('115_einsatzauftrag_vorlagen');
+
+    /* ---------- 116: Technisches Material mit Eigenschaften je Art ---------- */
+    if (ovb_table_exists($pdo, 'standorte') && !ovb_table_exists($pdo, 'material_arten')) {
+        $pdo->exec("CREATE TABLE material_arten (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name        VARCHAR(100) NOT NULL,
+  felder      TEXT         NULL,
+  sort_order  INT          NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_matart_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $say('Tabelle material_arten angelegt.');
+    }
+    if (ovb_table_exists($pdo, 'material_arten') && !ovb_table_exists($pdo, 'material')) {
+        $pdo->exec("CREATE TABLE material (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  art_id        INT UNSIGNED  NULL,
+  bezeichnung   VARCHAR(150)  NOT NULL,
+  kennung       VARCHAR(60)   NOT NULL DEFAULT '',
+  hersteller    VARCHAR(80)   NOT NULL DEFAULT '',
+  modell        VARCHAR(80)   NOT NULL DEFAULT '',
+  menge         DECIMAL(10,1) NULL,
+  einheit       VARCHAR(20)   NOT NULL DEFAULT '',
+  fachgruppe_id INT UNSIGNED  NULL,
+  standort_id   INT UNSIGNED  NULL,
+  notiz         TEXT          NULL,
+  extra         TEXT          NULL,
+  is_active     TINYINT(1)    NOT NULL DEFAULT 1,
+  created_by    INT UNSIGNED  NULL,
+  updated_by    INT UNSIGNED  NULL,
+  created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_material_art (art_id, bezeichnung),
+  KEY idx_material_fg (fachgruppe_id),
+  KEY idx_material_standort (standort_id),
+  CONSTRAINT fk_material_art      FOREIGN KEY (art_id)        REFERENCES material_arten(id) ON DELETE SET NULL,
+  CONSTRAINT fk_material_fg       FOREIGN KEY (fachgruppe_id) REFERENCES list_items(id)     ON DELETE SET NULL,
+  CONSTRAINT fk_material_standort FOREIGN KEY (standort_id)   REFERENCES standorte(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_material_cb       FOREIGN KEY (created_by)    REFERENCES users(id)          ON DELETE SET NULL,
+  CONSTRAINT fk_material_ub       FOREIGN KEY (updated_by)    REFERENCES users(id)          ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $say('Tabelle material angelegt.');
+    }
+    // Einmalig drei Arten als Anfang – danach gehören sie dem Ortsverband und kommen nicht wieder, wenn er sie löscht
+    if (!$erledigt('116_technisches_material') && ovb_table_exists($pdo, 'material_arten')
+        && (int)$pdo->query('SELECT COUNT(*) FROM material_arten')->fetchColumn() === 0) {
+        $st = $pdo->prepare('INSERT INTO material_arten (name, felder, sort_order) VALUES (?,?,?)');
+        $st->execute(['Pumpe', "foerderleistung|Förderleistung (l/min)|number\nfoerderhoehe|Förderhöhe (m)|number\nantrieb|Antrieb|text\nanschluss|Schlauchanschluss|text", 10]);
+        $st->execute(['Sandsäcke', "fuellung|Füllung|text\ngefuellt|gefüllt|bool", 20]);
+        $st->execute(['Einsatzgerüstsystem (EGS)', "bauteil|Bauteil|text\nlaenge|Länge (m)|number", 30]);
+        $say('Drei Arten von technischem Material als Anfang angelegt.');
+    }
+    $merken('116_technisches_material');
 }
 
 /**

@@ -232,6 +232,12 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - Jedes Dokument geht durch die **KI im eigenen Netz** und bekommt
   Zusammenfassung und Schlagwörter; Suche über Namen und Schlagwörter
 
+### Technisches Material
+- **Geräte und Material** neben den Fahrzeugen: Pumpen, Aggregate, Sandsäcke,
+  EGS – mit Menge und Einheit, Fachgruppe und Lagerort
+- **Eigenschaften je Art**, frei festlegbar: eine Pumpe hat eine
+  Förderleistung, ein Sandsack eine Füllung
+
 ### Tankkarten und Ladekarten
 - **Mehrere Anbieter** (DKV, UTA, Shell, Aral, TotalEnergies, EnBW, Ladenetze …)
   aus einer pflegbaren Auswahlliste

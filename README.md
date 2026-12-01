@@ -187,6 +187,10 @@ Connector braucht beim Hoster 8.4.28 oder neuer.
   Veranstaltungen, Termine, Plätze, STAN, Newsletter, Wünsche, Belege
   aus dem Budget) als gesperrte Kategorien daneben. Jedes Dokument bekommt von der KI im
   eigenen Netz Zusammenfassung und Schlagwörter; Suche über alles.
+* **Technisches Material** – Geräte wie Pumpen und Aggregate und Material in
+  Mengen wie Sandsäcke oder EGS. Jede Art hat ihre eigenen, frei festlegbaren
+  Eigenschaften (eine Pumpe eine Förderleistung, ein Sandsack eine Füllung);
+  dazu Menge und Einheit, Fachgruppe und Lagerort.
 * **Tankkarten und Ladekarten** – mehrere Anbieter (DKV, UTA, Shell, Aral,
   Ladenetze …), Freischaltung für Kraftstoff, Laden oder beides, Zuordnung
   zu einem oder mehreren Fahrzeugen, PIN verdeckt, Warnung vor Ablauf,

@@ -114,6 +114,7 @@ function can(string $what, mixed $ctx = null): bool
         'manage_contacts' => $leitung,
         'view_contacts'  => $leitung || setting_bool('kontakte_user_darf_sehen', false),
         'manage_vehicles' => $leitung,
+        'manage_material' => $leitung,
         'view_vehicles'  => $leitung || setting_bool('fahrzeug_user_darf_sehen', true),
         'report_vehicle' => $leitung || setting_bool('fahrzeug_user_darf_melden', true),
         'tank_vehicle'   => $leitung || setting_bool('fahrzeug_user_darf_tanken', true),

@@ -28,14 +28,14 @@ $lies = static fn(string $pfad): string => (string)file_get_contents($app . '/' 
 /* ---------- Module ---------- */
 $module = nav_module();
 $keys = array_keys($module);
-$check('vierundzwanzig Module, Übersicht zuerst, Verwaltung zuletzt', count($module) === 24
+$check('fünfundzwanzig Module, Übersicht zuerst, Verwaltung zuletzt', count($module) === 25
     && array_key_first($module) === 'dashboard' && array_key_last($module) === 'admin');
 $check('Modulnamen aus den Einstellungen', $module['wishes']['label'] === 'Wünsche' && $module['radios']['label'] === 'Funk');
 
 /* ---------- Grundvorschlag ---------- */
 $grund = nav_baum_bereinigen(NAV_GRUNDVORSCHLAG, $keys);
 $imBaum = array_column(nav_baum_flach($grund), 'modul');
-$check('Grundvorschlag: jedes Modul genau einmal', count($imBaum) === 24 && count(array_unique($imBaum)) === 24 && array_diff($keys, $imBaum) === []);
+$check('Grundvorschlag: jedes Modul genau einmal', count($imBaum) === 25 && count(array_unique($imBaum)) === 25 && array_diff($keys, $imBaum) === []);
 $check('Grundvorschlag: Übersicht vorn, Verwaltung hinten, sechs Gruppen dazwischen', ($grund[0]['modul'] ?? '') === 'dashboard' && ($grund[count($grund) - 1]['modul'] ?? '') === 'admin'
     && array_column(array_filter($grund, static fn($k) => isset($k['gruppe'])), 'gruppe') === ['Einsatz', 'Planung', 'Termine', 'Kontakte', 'Technik', 'Unterkunft']);
 $check('Grundvorschlag: kurze Namen für die Leiste am Handy', max(array_map('mb_strlen', array_column(array_filter($grund, static fn($k) => isset($k['gruppe'])), 'gruppe'))) <= 10);
@@ -50,10 +50,10 @@ $check('unbekannte Module und Dubletten fallen weg, das erste Vorkommen zählt',
     && !in_array(['modul' => 'vehicles'], $sauber, true));
 $check('eine Gruppe ohne Namen gibt es nicht – ihre Module stehen für sich', $sauber[2] === ['modul' => 'sims'] && $sauber[3] === ['modul' => 'stan']);
 $check('leere Gruppe bleibt, ohne Zeichen gilt die Vorgabe', $sauber[4] === ['gruppe' => 'Leer', 'icon' => NAV_GRUPPE_ICON, 'module' => []]);
-$check('fehlende Module kommen auf die oberste Ebene – keines geht verloren', count(array_column(nav_baum_flach($sauber), 'modul')) === 24);
+$check('fehlende Module kommen auf die oberste Ebene – keines geht verloren', count(array_column(nav_baum_flach($sauber), 'modul')) === 25);
 $mitEnde = nav_baum_bereinigen([['modul' => 'dashboard'], ['modul' => 'admin']], $keys);
-$check('Neues steht vor der Verwaltung, wenn die am Ende ist', ($mitEnde[count($mitEnde) - 1]['modul'] ?? '') === 'admin' && $mitEnde[0] === ['modul' => 'dashboard'] && count($mitEnde) === 24);
-$check('Unsinn ergibt alle Module auf einer Ebene', count(nav_baum_bereinigen('kein baum', $keys)) === 24 && count(nav_baum_bereinigen(null, ['a', 'b'])) === 2);
+$check('Neues steht vor der Verwaltung, wenn die am Ende ist', ($mitEnde[count($mitEnde) - 1]['modul'] ?? '') === 'admin' && $mitEnde[0] === ['modul' => 'dashboard'] && count($mitEnde) === 25);
+$check('Unsinn ergibt alle Module auf einer Ebene', count(nav_baum_bereinigen('kein baum', $keys)) === 25 && count(nav_baum_bereinigen(null, ['a', 'b'])) === 2);
 $check('Name und Zeichen einer Gruppe', nav_gruppe_name(str_repeat('ä', 60)) === str_repeat('ä', 40) && nav_gruppe_name(['x']) === '' && nav_gruppe_icon('') === NAV_GRUPPE_ICON && nav_gruppe_icon(' 🚨 ') === '🚨');
 
 /* ---------- Was jemand sieht ---------- */
@@ -63,7 +63,8 @@ $check('nur mit Rechten: Gruppen ohne sichtbares Modul fallen weg, mit einem zei
     $arten === ['dashboard', 'G:Planung', 'kalender', 'thw', 'G:Technik', 'standorte', 'admin']);
 $technik = $sicht[4];
 $check('Gruppe: Kennung, erstes Modul als Ziel, aktiv mit der aufgerufenen Seite', $technik['id'] === 'g5' && $technik['route'] === 'vehicles' && $technik['aktiv'] === true
-    && array_column($technik['module'], 'key') === ['vehicles', 'stan'] && $technik['module'][0]['aktiv'] === true && $technik['module'][1]['aktiv'] === false);
+    && array_column($technik['module'], 'key') === ['vehicles', 'material', 'stan'] && $technik['module'][0]['aktiv'] === true && $technik['module'][1]['aktiv'] === false);
+$check('technisches Material sieht jeder Angemeldete – es steht bei der Technik hinter den Fahrzeugen', $module['material']['darf'] === true && $module['material']['route'] === 'material');
 $check('andere Knoten sind nicht aktiv', $sicht[0]['aktiv'] === false && $sicht[1]['aktiv'] === false);
 
 /* ---------- Umbauen ---------- */
@@ -115,7 +116,7 @@ $check('Leiste: einzelne Module bleiben einfache Verweise', (bool)preg_match('/<
 /* ---------- Verwaltungsseite ---------- */
 $html = render_partial('admin/nav', ['baum' => $b = nav_baum(), 'module' => $module, 'eigen' => false]);
 $check('Verwaltung: jede Gruppe mit Name, Zeichen, Auflösen; jedes Modul mit Pfeilen und Umhängen', substr_count($html, 'value="gruppe_aendern"') === 6 && substr_count($html, 'value="gruppe_aufloesen"') === 6
-    && substr_count($html, 'value="umhaengen"') === 24 && substr_count($html, 'value="hoch"') === 24 + 6 && str_contains($html, 'value="Einsatz"'));
+    && substr_count($html, 'value="umhaengen"') === 25 && substr_count($html, 'value="hoch"') === 25 + 6 && str_contains($html, 'value="Einsatz"'));
 $check('Verwaltung: neue Gruppe, Grundvorschlag (hier gesperrt), alles auf eine Ebene', str_contains($html, 'value="gruppe_neu"') && str_contains($html, 'value="flach"')
     && (bool)preg_match('/value="grundvorschlag">\s*<button[^>]* disabled>/', $html) && str_contains($html, 'Zu sehen ist der <strong>Grundvorschlag</strong>'));
 $eigen = render_partial('admin/nav', ['baum' => nav_baum_flach($b), 'module' => $module, 'eigen' => true]);

@@ -29,6 +29,9 @@ function nav_module(): array
                         'route' => 'radios',
                         'aktiv' => ['radios', 'radio', 'radio_edit', 'radio_group', 'radio_group_edit'],
                         'darf' => can('view_radios')],
+        // sehen darf es jeder Angemeldete, pflegen die Leitung (manage_material)
+        'material'  => ['label' => 'Technisches Material', 'icon' => '🧰',
+                        'route' => 'material', 'aktiv' => ['material', 'material_edit', 'material_arten'], 'darf' => true],
         'sims'      => ['label' => (string)setting('sim_modul_name', 'SIM-Karten'), 'icon' => '▯',
                         'route' => 'sims', 'aktiv' => ['sims', 'sim_edit'], 'darf' => can('view_sims')],
         'tankkarten' => ['label' => (string)setting('tankkarte_modul_name', 'Tankkarten'), 'icon' => '⛽',
@@ -96,7 +99,7 @@ const NAV_GRUNDVORSCHLAG = [
     ['gruppe' => 'Planung',    'icon' => '€',  'module' => ['wishes', 'budget', 'todos']],
     ['gruppe' => 'Termine',    'icon' => '▤',  'module' => ['kalender', 'meetings', 'events', 'umfragen']],
     ['gruppe' => 'Kontakte',   'icon' => '✉',  'module' => ['contacts', 'thw', 'newsletter']],
-    ['gruppe' => 'Technik',    'icon' => '⛟',  'module' => ['vehicles', 'radios', 'sims', 'tankkarten', 'stan']],
+    ['gruppe' => 'Technik',    'icon' => '⛟',  'module' => ['vehicles', 'material', 'radios', 'sims', 'tankkarten', 'stan']],
     ['gruppe' => 'Unterkunft', 'icon' => '🏠', 'module' => ['unterkunft', 'standorte', 'verbrauch', 'getraenke']],
     ['modul' => 'ablage'],
     ['modul' => 'admin'],

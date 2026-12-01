@@ -149,7 +149,12 @@ function settings_from_post(array $gruppe, array $post): array
  */
 function extra_fields(string $settingKey): array
 {
-    $raw = (string)setting($settingKey, '');
+    return extra_felder_parsen((string)setting($settingKey, ''));
+}
+
+/** Die Feldliste aus ihrem Text lesen – auch für Felder, die nicht in den Einstellungen stehen (Materialarten). Reine Funktion. */
+function extra_felder_parsen(string $raw): array
+{
     $out = [];
     foreach (preg_split('/\r?\n/', $raw) ?: [] as $line) {
         $line = trim($line);
@@ -161,11 +166,12 @@ function extra_fields(string $settingKey): array
         if ($key === '') {
             continue;
         }
+        // ohne Typ ist es Text – vorher blieb der Typ dann leer und PHP warnte
+        $typ = $parts[2] ?? 'text';
         $out[$key] = [
             'key'   => $key,
             'label' => $parts[1] ?? $parts[0],
-            'type'  => in_array($parts[2] ?? 'text', ['text', 'textarea', 'number', 'bool', 'date'], true)
-                ? $parts[2] : 'text',
+            'type'  => in_array($typ, ['text', 'textarea', 'number', 'bool', 'date'], true) ? $typ : 'text',
         ];
     }
     return $out;

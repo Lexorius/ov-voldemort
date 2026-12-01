@@ -1,5 +1,24 @@
 # Änderungsverlauf
 
+## 2.1.96.0
+
+- **Neu: Technisches Material.** Ein eigenes Modul neben den Fahrzeugen für
+  Geräte wie Pumpen und Aggregate und für Material in Mengen wie Sandsäcke
+  oder EGS – im Menü unter *Technik*. Je Eintrag Bezeichnung, Inventar- oder
+  Seriennummer, Hersteller, Modell, Menge und Einheit, Fachgruppe und
+  Lagerort. Sehen kann es jeder Angemeldete, pflegen die Leitung.
+- **Eigenschaften je Art:** Jede Art von Material hat ihre eigenen,
+  frei festlegbaren Eigenschaften – eine Pumpe eine Förderleistung, ein
+  Sandsack eine Füllung. Die Leitung legt sie unter *Arten und Eigenschaften*
+  fest, im selben Format wie die Zusatzfelder der Fahrzeuge. Drei Arten sind
+  als Anfang angelegt: Pumpe, Sandsäcke, Einsatzgerüstsystem.
+- **Zusatzfelder ohne Typ:** Eine Zeile wie `antrieb|Antrieb` ohne Typ führte
+  zu einer Warnung und einem Feld ohne Typ – bei Fahrzeugen, Wünschen und
+  Kontakten. Ohne Typ ist es jetzt verlässlich Text.
+- Zwei Prüfungen der Einladungen scheiterten seit dem 29.11.2026, weil ihre
+  Testdaten eine Rückmeldefrist in diesem November hatten. Die Testdaten
+  liegen jetzt weit in der Zukunft.
+
 ## 2.1.95.4
 
 - **Einsätze – Fahrzeuge in der Liste wieder ganz:** Seit 2.1.95.3 zerfiel

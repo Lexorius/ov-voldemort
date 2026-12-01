@@ -747,6 +747,8 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
         padding: .6rem .75rem; margin-bottom: .4rem; cursor: pointer; }
 .wahl:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 table.data tr.is-muted td { color: var(--ink-mute); }
+/* Zwischenüberschrift in einer Tabelle: die Art über ihren Einträgen (technisches Material) */
+table.data tr.data__gruppe th { text-align: left; background: var(--surface-2); font-size: .8rem; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-mute); }
 table.data tr.zeile-ohne-rand td { border-top: 0; padding-top: 0; }
 table.data details summary { cursor: pointer; color: var(--accent); }
 

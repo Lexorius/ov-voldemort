@@ -16,9 +16,9 @@ con_koppeln(con_kopplungscode(), con_b64u($punkt));
 $kennung = hash('sha256', 'ovb-veranstaltung:12');
 con_veranstaltungen_setzen([[
     'kennung' => $kennung, 'titel' => 'Jahresabschlussfeier',
-    'beginn' => '2026-12-05 18:00:00', 'ende' => '2026-12-05 23:00:00',
+    'beginn' => '2099-12-05 18:00:00', 'ende' => '2099-12-05 23:00:00',
     'ort' => 'Unterkunft, Musterweg 1', 'hinweis' => "Einlass ab 17:30.\nBitte Rückmeldung bis Ende November.",
-    'bis' => '2026-11-28', 'status' => 'geplant', 'begleiter_max' => 2,
+    'bis' => '2099-11-28', 'status' => 'geplant', 'begleiter_max' => 2,
     'kommentare' => 1, 'vertretung' => 1,
 ]], [con_code_kennung('AB23CD') => $kennung]);
 
@@ -35,7 +35,7 @@ require dirname(__DIR__, 2) . '/connector/src/seite_einladung.php';
 $html = (string)ob_get_clean();
 
 $check('Titel steht drauf', str_contains($html, 'Jahresabschlussfeier'));
-$check('Datum ausgeschrieben', str_contains($html, '5. Dezember 2026, 18:00 Uhr'));
+$check('Datum ausgeschrieben', str_contains($html, '5. Dezember 2099, 18:00 Uhr'));
 $check('Ort steht drauf', str_contains($html, 'Musterweg 1'));
 $check('Hinweis steht drauf', str_contains($html, 'Einlass ab 17:30'));
 $check('drei Antworten zur Auswahl', str_contains($html, 'Ich nehme teil')
@@ -44,14 +44,14 @@ $check('drei Antworten zur Auswahl', str_contains($html, 'Ich nehme teil')
 $check('Begleiterfrage wie gewünscht', str_contains($html, 'Mit wie vielen Begleitern kommen Sie?'));
 $check('Auswahl bis zum Höchstwert', substr_count($html, '<option value="') === 3);
 $check('Nachrichtenfeld da', str_contains($html, 'id="kommentar"'));
-$check('Frist genannt', str_contains($html, '28. November 2026'));
+$check('Frist genannt', str_contains($html, '28. November 2099'));
 $check('Schlüssel für die Verschlüsselung dabei', str_contains($html, 'data-schluessel="'));
 $check('Skript wird geladen', str_contains($html, '/assets/einladung.js'));
 $check('kein Name auf der Seite', !str_contains($html, 'Anna'));
 
 // Ohne Begleiter und ohne Vertretung faellt beides weg
 con_veranstaltungen_setzen([[
-    'kennung' => $kennung, 'titel' => 'Stiller Abend', 'beginn' => '2026-12-05 18:00:00',
+    'kennung' => $kennung, 'titel' => 'Stiller Abend', 'beginn' => '2099-12-05 18:00:00',
     'ort' => '', 'bis' => '', 'status' => 'geplant', 'begleiter_max' => 0,
     'kommentare' => 0, 'vertretung' => 0,
 ]], [con_code_kennung('AB23CD') => $kennung]);
@@ -63,7 +63,7 @@ $check('ohne Kommentare kein Feld', !str_contains($html, 'id="kommentar"'));
 
 // Abgesagt
 con_veranstaltungen_setzen([[
-    'kennung' => $kennung, 'titel' => 'Fällt aus', 'beginn' => '2026-12-05 18:00:00',
+    'kennung' => $kennung, 'titel' => 'Fällt aus', 'beginn' => '2099-12-05 18:00:00',
     'status' => 'abgesagt', 'begleiter_max' => 0, 'kommentare' => 0, 'vertretung' => 0,
 ]], [con_code_kennung('AB23CD') => $kennung]);
 $einladung = con_einladung($code);
@@ -78,7 +78,7 @@ $check('unbekannter Code: freundliche Absage', str_contains($html, 'gilt nicht (
 
 // Kein HTML aus fremden Angaben
 con_veranstaltungen_setzen([[
-    'kennung' => $kennung, 'titel' => '<script>alert(1)</script>', 'beginn' => '2026-12-05 18:00:00',
+    'kennung' => $kennung, 'titel' => '<script>alert(1)</script>', 'beginn' => '2099-12-05 18:00:00',
     'status' => 'geplant', 'begleiter_max' => 0, 'kommentare' => 0, 'vertretung' => 0,
 ]], [con_code_kennung('AB23CD') => $kennung]);
 $code = 'AB23CD';
