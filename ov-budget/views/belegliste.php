@@ -1,6 +1,7 @@
 <?php
 /** @var int $jahr @var array $jahre @var array $filter @var array $zahlen @var array $titelListe @var array $zeilen
- *  @var array $kandidaten @var array $vorwahl @var array $blatt @var array $hier @var array $errors */
+ *  @var array $kandidaten @var array $vorwahl @var array $blatt @var array $hier @var array $errors @var ?array $sammel */
+$sammel ??= null;
 $offenAufSeite = count(array_filter($zeilen, static fn($z) => $z['expense_id'] === null && (int)$z['ignoriert'] === 0));
 $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => 'belegliste', 'params' => array_diff_key($hier, ['seite' => 1]) + ['jahr' => $jahr],
     'zurueck' => '‹ Zurück', 'weiter' => 'Weiter ›']);
@@ -101,6 +102,9 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
               <?php if ($z['expense_id'] !== null): ?>
                 <a href="<?= e(url('expense_edit', ['id' => $z['expense_id']])) ?>"><?= e((string)$z['buchung_bezeichnung']) ?></a>
                 <span class="small muted"><?= e(money((float)$z['buchung_betrag'])) ?></span>
+                <?php if ((int)($z['buchung_zeilen'] ?? 1) > 1): ?>
+                  <div class="small muted">Sammelbuchung: <?= (int)$z['buchung_zeilen'] ?> Zeilen, zusammen <?= e(money((float)$z['buchung_zeilen_summe'])) ?></div>
+                <?php endif; ?>
                 <button class="btn btn--sec btn--sm" type="submit" name="zurueck" value="<?= $id ?>" formnovalidate
                         data-confirm="Zuordnung von Beleg <?= (int)$z['nr'] ?> lösen? Die Buchung bleibt bestehen.">Lösen</button>
               <?php elseif ((int)$z['ignoriert'] === 1): ?>
@@ -132,6 +136,26 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
       <div class="btnrow">
         <button class="btn" type="submit">Auswahl übernehmen</button>
         <span class="small muted">Vorgewählt ist nur, was sicher passt: gleicher Betrag und dazu gleiche Belegnummer oder gleicher Tag. Bestehende Buchungen werden nicht verändert.</span>
+      </div>
+    <?php endif; ?>
+    <?php if ($sammel): $n = (int)$blatt['gesamt']; ?>
+      <div id="sammel" style="margin-top:1.2rem">
+        <h3>Sammelbuchung</h3>
+        <p class="small">Gehören alle <?= $n === 1 ? 'die eine offene Zeile' : $n . ' offenen Zeilen' ?> dieser Auswahl (zusammen <?= e(money((float)$sammel['summe'])) ?>) zu einer Buchung, die sie zusammenfasst –
+          etwa die Fahrtkosten vieler Helfer? Dann hier auf einmal zuordnen. Der Betrag der Buchung muss dafür nicht passen; sie wird nicht verändert.</p>
+        <div class="field">
+          <label for="sammel_buchung">Buchung, zu der die Zeilen gehören</label>
+          <select id="sammel_buchung" name="sammel_buchung">
+            <option value="">– Buchung wählen –</option>
+            <?php foreach ($sammel['buchungen'] as $b): ?>
+              <option value="<?= (int)$b['id'] ?>"><?= e(de_date((string)$b['datum'])) ?> · <?= e(mb_strimwidth((string)$b['bezeichnung'], 0, 60, '…')) ?> · <?= e(money((float)$b['betrag_brutto'])) ?><?= $b['art'] === 'einnahme' ? ' (Einnahme)' : '' ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="btnrow">
+          <button class="btn btn--sec" type="submit" name="action" value="sammel" formnovalidate
+                  data-confirm="<?= $n === 1 ? 'Die Zeile' : 'Alle ' . $n . ' Zeilen' ?> dieser Auswahl der gewählten Buchung zuordnen?"><?= $n === 1 ? 'Zeile zuordnen' : 'Alle ' . $n . ' Zeilen zuordnen' ?></button>
+        </div>
       </div>
     <?php endif; ?>
     <p class="small muted" style="margin-bottom:0"><?= (int)$blatt['gesamt'] === 1 ? '1 Zeile' : (int)$blatt['gesamt'] . ' Zeilen' ?>

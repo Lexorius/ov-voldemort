@@ -108,7 +108,9 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
   Kategorien bleibt daneben bestehen
 - **Belegliste einlesen**: die Belegliste des Haushaltssystems als PDF, ohne
   KI nach Positionen gelesen und über die Summe geprüft; Zeilen bestehenden
-  Buchungen zuordnen oder als neue anlegen, beliebig oft einlesbar
+  Buchungen zuordnen oder als neue anlegen, beliebig oft einlesbar;
+  Sammelbuchungen (viele Zeilen an einer Buchung) und Verknüpfen auch vom
+  Formular der Buchung aus
 - **Budgettöpfe verwalten**: anlegen, ändern, stilllegen und zum Jahreswechsel
   aus dem Vorjahr übernehmen
 - **Stand je Ausgabe**: bezahlt, gebucht (Rechnung liegt vor) oder geplant;

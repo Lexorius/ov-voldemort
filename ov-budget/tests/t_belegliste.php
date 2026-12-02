@@ -14,15 +14,20 @@ function db_all(string $sql, array $p = []): array {
         foreach ($GLOBALS['settings'] as $k => $v) { $r[] = ['skey' => $k, 'svalue' => $v, 'sgroup' => 'x', 'stype' => 'text', 'label' => '', 'hint' => '', 'sort_order' => 0]; }
         return $r;
     }
+    if (str_contains($sql, 'FROM belegliste_zeilen WHERE expense_id = ?')) { return $GLOBALS['an_buchung'] ?? []; }
     if (str_contains($sql, 'WHERE expense_id IS NULL AND ignoriert = 0 AND id IN')) { $GLOBALS['in'] = $sql; return $GLOBALS['offen'] ?? []; }
     if (str_contains($sql, 'SELECT expense_id, nr FROM belegliste_zeilen')) { return $GLOBALS['vergeben'] ?? []; }
     if (str_contains($sql, 'FROM expenses WHERE jahr')) { return $GLOBALS['buchungen'] ?? []; }
     if (str_contains($sql, 'JOIN objektkonten')) { return $GLOBALS['konten'] ?? []; }
     if (str_contains($sql, 'FROM belegliste_zeilen WHERE jahr')) { return $GLOBALS['bekannt'] ?? []; }
-    if (str_contains($sql, 'FROM belegliste_zeilen z')) { $GLOBALS['abfrage'] = [$sql, $p]; return []; }
+    if (str_contains($sql, 'FROM belegliste_zeilen z')) { $GLOBALS['abfrage'] = [$sql, $p]; return $GLOBALS['liste'] ?? []; }
     return [];
 }
-function db_row(string $sql, array $p = []): ?array { return str_contains($sql, 'FROM budget_years') ? ($GLOBALS['budgetjahr'] ?? null) : null; }
+function db_row(string $sql, array $p = []): ?array {
+    if (str_contains($sql, 'FROM belegliste_zeilen WHERE id = ?')) { return $GLOBALS['zeile'] ?? null; }
+    if (str_contains($sql, 'FROM expenses WHERE id = ? AND jahr = ?')) { return $p === [60, 2026] ? ['id' => 60, 'art' => 'ausgabe', 'bezeichnung' => 'Auszahlung Fahrtgelder', 'betrag_brutto' => '5084.25'] : null; }
+    return str_contains($sql, 'FROM budget_years') ? ($GLOBALS['budgetjahr'] ?? null) : null;
+}
 function db_val(string $sql, array $p = [], mixed $d = null) { return $d; }
 function db_exec(string $sql, array $p = []): int { return 1; }
 function db_insert(string $t, array $d): int { $GLOBALS['inserts'][] = [$t, $d]; return 500 + count($GLOBALS['inserts']); }
@@ -215,6 +220,59 @@ $GLOBALS['updates'] = [];
 belegliste_zuruecksetzen(11);
 $check('Zurücksetzen: Zuordnung und „nicht übernommen" weg, die Buchung bleibt', $GLOBALS['updates'] === [['belegliste_zeilen', ['expense_id' => null, 'ignoriert' => 0], [11]]]);
 
+/* ---------- Sammelbuchung ---------- */
+$GLOBALS['liste'] = [$z309, $z308, $z193];
+$GLOBALS['updates'] = []; $GLOBALS['audit'] = [];
+$erg = belegliste_sammel_zuordnen(2026, ['zustand' => 'alle', 'titel' => '00421609', 'q' => 'FG FG'], 60);
+$check('Sammelbuchung: alle offenen Ausgaben der Auswahl an die eine Buchung, unabhängig vom Betrag; die Einnahme bleibt offen', $erg['zugeordnet'] === 2 && $erg['summe'] === -138.38 && $erg['andere_art'] === 1
+    && $erg['buchung']['id'] === 60 && $GLOBALS['updates'] === [['belegliste_zeilen', ['expense_id' => 60], [10]], ['belegliste_zeilen', ['expense_id' => 60], [11]]]);
+$check('Sammelbuchung: es gilt die Auswahl, aber immer nur Offenes – auch wenn der Filter „alle" sagt', str_contains($GLOBALS['abfrage'][0], 'z.expense_id IS NULL AND z.ignoriert = 0')
+    && $GLOBALS['abfrage'][1] === [2026, '00421609', '%FG FG%', '%FG FG%', -1] && count($GLOBALS['audit']) === 1);
+$GLOBALS['updates'] = [];
+$erg = belegliste_sammel_zuordnen(2026, ['titel' => '00421609'], 61);
+$check('Sammelbuchung: unbekannte Buchung oder anderes Haushaltsjahr – nichts zugeordnet', $erg['buchung'] === null && $erg['zugeordnet'] === 0 && belegliste_sammel_zuordnen(2025, [], 60)['buchung'] === null && $GLOBALS['updates'] === []);
+$GLOBALS['liste'] = [];
+
+/* ---------- Von der Buchung aus ---------- */
+$buchung = ['id' => 2, 'art' => 'ausgabe', 'jahr' => 2026, 'datum' => '2026-12-01', 'bezeichnung' => 'Einkauf Markt', 'betrag_brutto' => '67.00'];
+$GLOBALS['liste'] = [$z309, $z308, $z193, $z184];
+$zurWahl = belegliste_offene_fuer_buchung($buchung);
+$check('offene Zeilen für eine Buchung: gleiche Art, die mit gleichem Betrag vorn, sonst die Reihenfolge der Liste', array_column($zurWahl, 'nr') === [308, 309, 184] && array_column($zurWahl, 'passt') === [true, false, false]
+    && str_contains($GLOBALS['abfrage'][0], 'z.expense_id IS NULL AND z.ignoriert = 0'));
+$check('auch der Betrag des ganzen Belegs gilt als passend', belegliste_offene_fuer_buchung(['betrag_brutto' => '1720.00'] + $buchung)[0]['nr'] === 184);
+$GLOBALS['liste'] = [];
+$GLOBALS['updates'] = [];
+$GLOBALS['zeile'] = $z309;
+$check('von der Buchung aus verknüpfen: geht auch bei anderem Betrag', belegliste_verknuepfen(10, $buchung) === null && $GLOBALS['updates'] === [['belegliste_zeilen', ['expense_id' => 2], [10]]]);
+$GLOBALS['updates'] = [];
+$GLOBALS['zeile'] = ['expense_id' => 7] + $z309;
+$vergeben = belegliste_verknuepfen(10, $buchung);
+$GLOBALS['zeile'] = ['ignoriert' => 1] + $z309;
+$weg2 = belegliste_verknuepfen(10, $buchung);
+$GLOBALS['zeile'] = null;
+$check('schon vergebene, nicht übernommene oder unbekannte Zeile: Fehler, nichts geschrieben', str_contains((string)$vergeben, 'nicht (mehr) offen') && str_contains((string)$weg2, 'nicht (mehr) offen')
+    && str_contains((string)belegliste_verknuepfen(99, $buchung), 'nicht (mehr) offen') && $GLOBALS['updates'] === []);
+$GLOBALS['zeile'] = $z193;
+$falscheArt = belegliste_verknuepfen(12, $buchung);
+$GLOBALS['zeile'] = ['jahr' => 2025] + $z309;
+$check('andere Art oder anderes Haushaltsjahr: Fehler, nichts geschrieben', str_contains((string)$falscheArt, 'keine Ausgabe') && str_contains((string)belegliste_verknuepfen(10, $buchung), 'anderen Haushaltsjahr') && $GLOBALS['updates'] === []);
+$GLOBALS['zeile'] = null;
+
+$formVars = ['art' => 'ausgabe', 'errors' => [], 'budgets' => [], 'wishes' => [], 'events' => [], 'helfer' => [], 'stichtag' => ['stichtag' => null, 'tage' => null, 'gesperrt' => false], 'belege' => [],
+    'belegKi' => ['ergebnisse' => [], 'auftraege' => []],
+    'expense' => $buchung + ['beschreibung' => '', 'kategorie_id' => null, 'fachgruppe_id' => null, 'budget_id' => null, 'wish_id' => null, 'event_id' => null, 'betrag_netto' => '67.00', 'lieferant' => '', 'beleg_nr' => '',
+        'referenz' => '', 'notiz' => '', 'bezahlt_am' => null, 'status' => 'bezahlt', 'ausgelegt_von' => null, 'ausgelegt_name' => '', 'weitergegeben_am' => null, 'erstattet_am' => null]];
+$mitListe = render_partial('expense_edit', $formVars + ['listenzeilen' => [['expense_id' => 2] + $z308, ['id' => 15, 'nr' => 400, 'expense_id' => 2, 'empfaenger' => 'TV, <Böse>'] + $z309], 'listeOffen' => $zurWahl]);
+$check('Buchungsformular: verknüpfte Zeilen mit Lösen, Summe gegen den Betrag der Buchung', str_contains($mitListe, '<section class="card" id="belegliste"') && substr_count($mitListe, 'name="action" value="belegliste_weg"') === 2
+    && str_contains($mitListe, 'name="zeile" value="11"') && str_contains($mitListe, '&lt;Böse&gt;') && !str_contains($mitListe, '<Böse>') && str_contains($mitListe, '2 Zeilen, zusammen -138,38') && str_contains($mitListe, 'diese Buchung: 67,00'));
+$check('Buchungsformular: offene Zeilen zur Wahl, die mit gleichem Betrag in eigener Gruppe', (bool)preg_match('/<optgroup label="Gleicher Betrag">\s*<option value="11">Nr\. 308 · 01\.12\.2026 · Telefon AG · -67,00/', $mitListe)
+    && (bool)preg_match('/<optgroup label="Andere offene Zeilen">\s*<option value="10">Nr\. 309/', $mitListe) && str_contains($mitListe, 'name="action" value="belegliste_dazu"') && str_contains($mitListe, 'p=belegliste&amp;jahr=2026'));
+$ohneListe = render_partial('expense_edit', $formVars);
+$check('Buchungsformular ohne eingelesene Liste: kein Abschnitt', !str_contains($ohneListe, 'id="belegliste"') && str_contains($ohneListe, 'value="delete"'));
+$buchungSeite = $lies('src/pages/expense_edit.php');
+$check('Buchungsseite: verknüpfen und lösen, lösen nur bei Zeilen dieser Buchung', str_contains($buchungSeite, "'belegliste_dazu'") && str_contains($buchungSeite, "'belegliste_weg'")
+    && str_contains($buchungSeite, "=== (int)\$expense['id']) {\n            belegliste_zuruecksetzen(\$zeile);") && str_contains($buchungSeite, 'belegliste_offene_fuer_buchung($expense)'));
+
 /* ---------- Abfrage ---------- */
 belegliste_query(2026, ['zustand' => 'offen', 'titel' => ' 00421633 ', 'q' => ' 308 ']);
 [$abfrage, $werte] = $GLOBALS['abfrage'];
@@ -240,6 +298,15 @@ $check('Ansicht, zugeordnete Zeile: Verweis auf die Buchung (maskiert) und Löse
     && !str_contains($html, 'name="ziel[30]"') && !str_contains($html, 'name="ziel[31]"'));
 $check('Ansicht: Filter mit Zahlen je Zustand, Haken für den Rest, Auswahl übernehmen', str_contains($html, 'offen (2)') && str_contains($html, 'nicht übernommen (1)') && str_contains($html, 'name="rest_neu"') && str_contains($html, 'Auswahl übernehmen')
     && str_contains($html, '00421633 (1)'));
+$check('Ansicht ohne Filter: keine Sammelbuchung angeboten', !str_contains($html, 'name="sammel_buchung"'));
+$sammelSeite = render_partial('belegliste', ['zeilen' => [['buchung_bezeichnung' => null] + $z309, ['buchung_zeilen' => 84, 'buchung_zeilen_summe' => '-4670.85'] + $zugeordnet], 'kandidaten' => [10 => []], 'vorwahl' => [],
+    'filter' => ['zustand' => 'offen', 'titel' => '00421609', 'q' => 'FG FG'], 'blatt' => seiten_blaettern(84, 1, 50), 'hier' => ['titel' => '00421609', 'q' => 'FG FG'],
+    'sammel' => ['summe' => -4670.85, 'buchungen' => [['id' => 60, 'art' => 'ausgabe', 'datum' => '2026-10-17', 'bezeichnung' => 'Auszahlung <Fahrtgelder>', 'betrag_brutto' => '5084.25'],
+        ['id' => 54, 'art' => 'einnahme', 'datum' => '2026-10-16', 'bezeichnung' => 'SB Sammeltopf', 'betrag_brutto' => '3000.00']]]] + $basis);
+$check('Ansicht mit Filter: Sammelbuchung mit Zahl und Summe der Auswahl, Buchungen zur Wahl (maskiert), Rückfrage vor dem Zuordnen', str_contains($sammelSeite, '84 offenen Zeilen') && str_contains($sammelSeite, '-4.670,85')
+    && str_contains($sammelSeite, '<option value="60">17.10.2026 · Auszahlung &lt;Fahrtgelder&gt; · 5.084,25') && str_contains($sammelSeite, '(Einnahme)</option>')
+    && (bool)preg_match('/name="action" value="sammel" formnovalidate\s+data-confirm="Alle 84 Zeilen[^"]*">Alle 84 Zeilen zuordnen/', $sammelSeite) && str_contains($sammelSeite, 'titel=00421609'));
+$check('Ansicht: an einer Sammelbuchung steht, wie viele Zeilen daran hängen und was sie zusammen ausmachen', str_contains($sammelSeite, 'Sammelbuchung: 84 Zeilen, zusammen -4.670,85') && !str_contains($html, 'Sammelbuchung:'));
 $leer = render_partial('belegliste', ['jahre' => [], 'zeilen' => [], 'kandidaten' => [], 'vorwahl' => [], 'blatt' => seiten_blaettern(0, 1, 50), 'errors' => ['Das ist kein PDF.']] + $basis);
 $check('Ansicht ohne eingelesene Liste: nur das Hochladen, Fehler steht da', str_contains($leer, 'name="datei"') && str_contains($leer, 'Das ist kein PDF.') && !str_contains($leer, 'name="zustand"') && !str_contains($leer, 'Auswahl übernehmen'));
 $alles = render_partial('belegliste', ['zeilen' => [], 'kandidaten' => [], 'vorwahl' => [], 'filter' => ['zustand' => 'offen', 'titel' => '', 'q' => '']] + $basis);
@@ -249,6 +316,7 @@ $check('Ansicht ohne offene Zeilen: sagt, dass alles erledigt ist', str_contains
 $seite = $lies('src/pages/belegliste.php');
 $check('Seite: nur mit Budget-Pflegerecht, nur echte PDF-Uploads in begrenzter Größe, Datei wird nicht aufbewahrt', str_contains($seite, "can('manage_budget')") && str_contains($seite, "'%PDF-'") && str_contains($seite, 'is_uploaded_file')
     && str_contains($seite, 'BELEGLISTE_MAX_BYTES') && !str_contains($seite, 'move_uploaded_file'));
+$check('Seite: Sammelbuchung nur mit Filter und nur bei offenen Zeilen', str_contains($seite, "\$filter['titel'] === '' && \$filter['q'] === ''") && str_contains($seite, "\$zustand === 'offen' && \$alle"));
 $check('Route, Bibliothek, Menü, Knopf bei den Buchungen', str_contains($lies('public/index.php'), "'belegliste'         => 'belegliste'") && str_contains($lies('src/bootstrap.php'), "/lib/belegliste.php'")
     && str_contains($lies('src/lib/nav.php'), "'belegliste'") && str_contains($lies('views/expenses.php'), "url('belegliste'"));
 $schema = $lies('sql/schema.sql');

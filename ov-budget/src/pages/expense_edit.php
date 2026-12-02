@@ -30,6 +30,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect(url('expense_edit', ['id' => (int)$expense['id']]) . '#belege');
     }
+    // Zeilen der Belegliste aus dem Haushaltssystem an diese Buchung hängen oder wieder lösen
+    if (post_str('action') === 'belegliste_dazu' && $expense) {
+        $fehler = belegliste_verknuepfen((int)post_int('zeile'), $expense);
+        flash($fehler === null ? 'success' : 'error', $fehler ?? 'Zeile der Belegliste verknüpft.');
+        redirect(url('expense_edit', ['id' => (int)$expense['id']]) . '#belegliste');
+    }
+    if (post_str('action') === 'belegliste_weg' && $expense) {
+        $zeile = (int)post_int('zeile');
+        if ($zeile > 0 && (int)db_val('SELECT expense_id FROM belegliste_zeilen WHERE id = ?', [$zeile], 0) === (int)$expense['id']) {
+            belegliste_zuruecksetzen($zeile);
+            flash('success', 'Verknüpfung gelöst. Die Zeile ist in der Belegliste wieder offen.');
+        }
+        redirect(url('expense_edit', ['id' => (int)$expense['id']]) . '#belegliste');
+    }
     if (post_str('action') === 'delete' && $expense) {
         // erst die Dateien von der Platte – die Zeilen nähme die Datenbank mit, die Dateien nicht
         xfile_delete_alle((int)$expense['id']);
@@ -152,6 +166,8 @@ $belege = !empty($expense['id']) ? xfile_list((int)$expense['id']) : [];
 
 render('expense_edit', [
     'belege'   => $belege,
+    'listenzeilen' => !empty($expense['id']) ? belegliste_fuer_buchung((int)$expense['id']) : [],
+    'listeOffen'   => !empty($expense['id']) ? belegliste_offene_fuer_buchung($expense) : [],
     'belegKi'  => function_exists('ki_fuer_dateien') ? ki_fuer_dateien('buchung', array_column($belege, 'id')) : ['ergebnisse' => [], 'auftraege' => []],
     'belegMaxMb' => (int)round(upload_max_bytes() / 1048576),
     'stichtag' => $stichtag,

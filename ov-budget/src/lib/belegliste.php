@@ -313,7 +313,11 @@ function belegliste_query(int $jahr, array $f = []): array
         $like = '%' . trim((string)$f['q']) . '%';
         array_push($p, $like, $like, ctype_digit(trim((string)$f['q'])) ? (int)trim((string)$f['q']) : -1);
     }
-    return db_all('SELECT z.*, e.bezeichnung AS buchung_bezeichnung, e.art AS buchung_art, e.betrag_brutto AS buchung_betrag
+    // buchung_zeilen und buchung_zeilen_summe: wie viele Zeilen an derselben Buchung hängen und was sie zusammen ausmachen (Sammelbuchung)
+    return db_all('SELECT z.*, e.bezeichnung AS buchung_bezeichnung, e.art AS buchung_art, e.betrag_brutto AS buchung_betrag,
+                          (SELECT COUNT(*) FROM belegliste_zeilen x WHERE x.expense_id = z.expense_id) AS buchung_zeilen,
+                          (SELECT SUM(CASE WHEN ABS(x.betrag) >= 0.005 THEN x.betrag ELSE x.betrag_titel END)
+                             FROM belegliste_zeilen x WHERE x.expense_id = z.expense_id) AS buchung_zeilen_summe
                    FROM belegliste_zeilen z LEFT JOIN expenses e ON e.id = z.expense_id
                    WHERE ' . implode(' AND ', $w) . ' ORDER BY z.datum DESC, z.nr DESC, z.id', $p);
 }
@@ -518,6 +522,79 @@ function belegliste_uebernehmen(array $ziele, bool $restNeu, array $user): array
         audit('belegliste.uebernommen', 'belegliste', null, sprintf('%d neu gebucht, %d zugeordnet, %d nicht übernommen', $erg['neu'], $erg['zugeordnet'], $erg['ausgeblendet']));
     }
     return $erg;
+}
+
+/**
+ * Sammelbuchung: alle offenen Zeilen einer Auswahl an eine Buchung hängen, die sie zusammenfasst –
+ * etwa die Fahrtkosten vieler Helfer. Der Betrag muss dafür nicht passen; die Art schon: An eine
+ * Ausgabe kommen nur Ausgaben. Rückgabe: ['buchung' => Zeile oder null, 'zugeordnet', 'summe', 'andere_art'].
+ */
+function belegliste_sammel_zuordnen(int $jahr, array $filter, int $expenseId): array
+{
+    $buchung = db_row('SELECT id, art, bezeichnung, betrag_brutto FROM expenses WHERE id = ? AND jahr = ?', [$expenseId, $jahr]);
+    $erg = ['buchung' => $buchung, 'zugeordnet' => 0, 'summe' => 0.0, 'andere_art' => 0];
+    if (!$buchung) {
+        return $erg;
+    }
+    foreach (belegliste_query($jahr, ['zustand' => 'offen'] + $filter) as $z) {
+        if (belegliste_art($z) !== (string)$buchung['art']) {
+            $erg['andere_art']++;
+            continue;
+        }
+        db_update('belegliste_zeilen', ['expense_id' => (int)$buchung['id']], 'id = ?', [(int)$z['id']]);
+        $erg['zugeordnet']++;
+        $erg['summe'] = round($erg['summe'] + belegliste_buchungsbetrag($z), 2);
+    }
+    if ($erg['zugeordnet'] > 0) {
+        audit('belegliste.sammelbuchung', 'expense', (int)$buchung['id'], sprintf('%d Zeilen der Belegliste, zusammen %s', $erg['zugeordnet'], money($erg['summe'])));
+    }
+    return $erg;
+}
+
+/* ==================================================================== */
+/* Von der Buchung aus                                                   */
+/* ==================================================================== */
+
+/** Zeilen der Belegliste, die an einer Buchung hängen */
+function belegliste_fuer_buchung(int $expenseId): array
+{
+    return db_all('SELECT * FROM belegliste_zeilen WHERE expense_id = ? ORDER BY datum DESC, nr DESC, id', [$expenseId]);
+}
+
+/**
+ * Offene Zeilen, die sich an diese Buchung hängen lassen: gleiches Haushaltsjahr, gleiche Art.
+ * 'passt' markiert die mit gleichem Betrag (dem der Zeile oder dem des ganzen Belegs); sie stehen vorn.
+ */
+function belegliste_offene_fuer_buchung(array $expense): array
+{
+    $betrag = round((float)$expense['betrag_brutto'], 2);
+    $zeilen = [];
+    foreach (belegliste_query((int)$expense['jahr'], ['zustand' => 'offen']) as $z) {
+        if (belegliste_art($z) === (string)$expense['art']) {
+            $z['passt'] = abs(abs(belegliste_buchungsbetrag($z)) - $betrag) < 0.005 || abs(abs((float)$z['betrag_beleg']) - $betrag) < 0.005;
+            $zeilen[] = $z;
+        }
+    }
+    usort($zeilen, static fn($a, $b) => $b['passt'] <=> $a['passt']);   // stabil: sonst bleibt die Reihenfolge der Liste
+    return $zeilen;
+}
+
+/**
+ * Eine offene Zeile von der Buchung aus verknüpfen. Der Betrag darf abweichen – wer hier wählt, hat die
+ * Buchung vor sich und entscheidet bewusst. Jahr und Art müssen passen. Rückgabe: Fehlertext oder null.
+ */
+function belegliste_verknuepfen(int $zeileId, array $expense): ?string
+{
+    $z = db_row('SELECT * FROM belegliste_zeilen WHERE id = ?', [$zeileId]);
+    if (!$z || $z['expense_id'] !== null || (int)$z['ignoriert'] === 1) {
+        return 'Diese Zeile der Belegliste ist nicht (mehr) offen.';
+    }
+    if ((int)$z['jahr'] !== (int)$expense['jahr'] || belegliste_art($z) !== (string)$expense['art']) {
+        return 'Diese Zeile gehört zu einem anderen Haushaltsjahr oder ist keine ' . ($expense['art'] === 'ausgabe' ? 'Ausgabe' : 'Einnahme') . '.';
+    }
+    db_update('belegliste_zeilen', ['expense_id' => (int)$expense['id']], 'id = ?', [$zeileId]);
+    audit('belegliste.verknuepft', 'expense', (int)$expense['id'], 'Beleg ' . (int)$z['nr'] . ' / ' . money(belegliste_buchungsbetrag($z)));
+    return null;
 }
 
 /** Zuordnung lösen (die Buchung bleibt) oder eine nicht übernommene Zeile wieder aufnehmen */

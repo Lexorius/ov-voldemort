@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   ?zustand=…   offen (Vorgabe), zugeordnet, ausgeblendet, alle
  *   ?titel=…     nur dieser Titel / dieses Objekt
  *   ?q=…         Suche in Empfänger, Angaben, Nummer
+ * Mit Filter lassen sich alle offenen Zeilen der Auswahl an eine Sammelbuchung hängen.
  */
 $user = require_login();
 if (!can('manage_budget')) {
@@ -42,6 +43,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect_route('belegliste', ['jahr' => $erg['jahr']]);
             }
         }
+    } elseif (post_str('action') === 'sammel') {
+        // Nur mit Filter: sonst hinge mit einem Klick die ganze Liste an einer Buchung
+        if ($filter['titel'] === '' && $filter['q'] === '') {
+            flash('error', 'Für eine Sammelbuchung bitte erst nach Titel/Objekt filtern oder suchen.');
+        } elseif (!post_int('sammel_buchung')) {
+            flash('error', 'Bitte die Buchung wählen, zu der die Zeilen gehören.');
+        } else {
+            $erg = belegliste_sammel_zuordnen(get_int('jahr') ?: (belegliste_jahre()[0] ?? 0), ['titel' => $filter['titel'], 'q' => $filter['q']], (int)post_int('sammel_buchung'));
+            if (!$erg['buchung']) {
+                flash('error', 'Diese Buchung gibt es in dem Haushaltsjahr nicht.');
+            } else {
+                flash($erg['zugeordnet'] > 0 ? 'success' : 'info', sprintf('%d %s (zusammen %s) der Buchung „%s" (%s) zugeordnet.%s', $erg['zugeordnet'], $erg['zugeordnet'] === 1 ? 'Zeile' : 'Zeilen',
+                    money($erg['summe']), (string)$erg['buchung']['bezeichnung'], money((float)$erg['buchung']['betrag_brutto']),
+                    $erg['andere_art'] > 0 ? ' ' . $erg['andere_art'] . ' blieben offen: Sie sind ' . ($erg['buchung']['art'] === 'ausgabe' ? 'Einnahmen, die Buchung ist eine Ausgabe.' : 'Ausgaben, die Buchung ist eine Einnahme.') : ''));
+            }
+        }
+        redirect_route('belegliste', array_diff_key($hier, ['seite' => 1]));
     } elseif (post_int('zurueck')) {
         belegliste_zuruecksetzen((int)post_int('zurueck'));
         flash('success', 'Die Zeile ist wieder offen.');
@@ -74,6 +92,8 @@ $blatt = seiten_blaettern(count($alle), get_int('seite') ?: 1, LISTE_JE_SEITE);
 $zeilen = array_slice($alle, $blatt['offset'], $blatt['pro_seite']);
 $offene = array_values(array_filter($zeilen, static fn($z) => $z['expense_id'] === null && (int)$z['ignoriert'] === 0));
 $kandidaten = belegliste_kandidaten($offene, $jahr);
+// Sammelbuchung: nur bei offenen Zeilen und mit Filter angeboten
+$sammel = $zustand === 'offen' && $alle && ($filter['titel'] !== '' || $filter['q'] !== '');
 
 render('belegliste', [
     'title'      => 'Belegliste',
@@ -87,5 +107,9 @@ render('belegliste', [
     'vorwahl'    => belegliste_vorwahl($offene, $kandidaten),
     'blatt'      => $blatt,
     'hier'       => $hier,
+    'sammel'     => $sammel ? [
+        'summe'     => round(array_sum(array_map('belegliste_buchungsbetrag', $alle)), 2),
+        'buchungen' => db_all('SELECT id, art, datum, bezeichnung, betrag_brutto FROM expenses WHERE jahr = ? ORDER BY datum DESC, id DESC', [$jahr]),
+    ] : null,
     'errors'     => $errors,
 ]);

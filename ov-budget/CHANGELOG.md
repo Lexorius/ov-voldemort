@@ -1,5 +1,22 @@
 # Änderungsverlauf
 
+## 2.1.99.0
+
+- **Belegliste: Sammelbuchungen.** Fasst eine Buchung viele Belege zusammen
+  – etwa die Fahrtkosten vieler Helfer –, lassen sich alle offenen Zeilen
+  einer Auswahl auf einmal an sie hängen: in der Belegliste nach
+  Titel/Objekt filtern oder suchen (z. B. Titel `00421609` und „FG FG"),
+  unter *Sammelbuchung* die Buchung wählen, *Alle … Zeilen zuordnen*. Der
+  Betrag der Buchung muss dafür nicht passen, und sie wird nicht verändert.
+  An den Zeilen steht danach, wie viele an der Buchung hängen und was sie
+  zusammen ausmachen. Angeboten wird das nur mit Filter – sonst hinge mit
+  einem Klick die ganze Liste an einer Buchung.
+- **Belegliste von der Buchung aus:** Das Formular einer Einnahme oder
+  Ausgabe hat einen Abschnitt *Belegliste*. Er zeigt die verknüpften Zeilen
+  (mit Summe gegen den Betrag der Buchung) und verknüpft weitere offene
+  Zeilen des Haushaltsjahres – die mit gleichem Betrag stehen vorn, andere
+  gehen auch. Lösen geht dort ebenso.
+
 ## 2.1.98.0
 
 - **Neu: Belegliste einlesen.** Unter *Budget → Buchungen → Belegliste* lässt

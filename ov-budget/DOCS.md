@@ -575,6 +575,25 @@ einer späteren Liste fehlt, bleibt stehen.
   Zeilen und lassen sich wieder aufnehmen.
 * **noch nichts** – die Zeile bleibt offen.
 
+**Sammelbuchungen.** Manche Buchungen fassen viele Belege zusammen – die
+Fahrtkosten vieler Helfer stehen hier als eine Buchung, in der Belegliste als
+eine Zeile je Helfer. Dafür die Belegliste so filtern, dass nur diese Zeilen
+übrig sind (etwa Titel/Objekt `00421609` und in der Suche die Kennung „FG
+FG"), unter *Sammelbuchung* die Buchung wählen und *Alle … Zeilen zuordnen*.
+Der Betrag der Buchung muss dafür nicht zur Summe der Zeilen passen, und die
+Buchung wird nicht verändert; zugeordnet werden nur Zeilen derselben Art
+(Ausgaben an eine Ausgabe). An jeder Zeile steht danach, wie viele Zeilen an
+der Buchung hängen und was sie zusammen ausmachen – so fällt auf, wenn Summe
+und Buchung auseinanderlaufen. Kommen mit einer späteren Liste weitere Zeilen
+dazu, sind sie wieder offen und werden auf demselben Weg zugeordnet.
+
+**Von der Buchung aus.** Das Formular einer Einnahme oder Ausgabe hat einen
+Abschnitt *Belegliste*, sobald zu ihrem Haushaltsjahr eine Liste eingelesen
+ist. Er zeigt die verknüpften Zeilen und verknüpft weitere offene: die mit
+gleichem Betrag stehen vorn, jede andere Zeile derselben Art lässt sich auch
+wählen – etwa, wenn der Betrag hier anders erfasst wurde. Lösen geht dort
+ebenso.
+
 Der Haken *Für alle Zeilen dieser Seite ohne Auswahl eine neue Buchung
 anlegen* erspart das Durchklicken. Eine Zuordnung lässt sich wieder lösen; die
 Buchung bleibt dann bestehen. Wird eine Buchung gelöscht, ist ihre Zeile

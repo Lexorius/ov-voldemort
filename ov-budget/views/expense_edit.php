@@ -341,6 +341,75 @@ $zurueck = $zurueckEinsatz && !empty($expense['einsatz_id'])
   </section>
 <?php endif; ?>
 
+<?php $listenzeilen ??= []; $listeOffen ??= [];
+if (!$isNew && ($listenzeilen || $listeOffen)):
+    $zeileText = static function (array $z): string {
+        $teile = explode(', ', (string)$z['empfaenger'], 2);
+        return 'Nr. ' . (int)$z['nr'] . ' · ' . de_date((string)$z['datum']) . ' · ' . mb_strimwidth(trim($teile[1] ?? $teile[0]), 0, 40, '…') . ' · ' . money(belegliste_buchungsbetrag($z));
+    }; ?>
+  <section class="card" id="belegliste" style="margin-top:1rem">
+    <div class="card__head">
+      <h2>Belegliste</h2>
+      <a class="btn btn--sec btn--sm" href="<?= e(url('belegliste', ['jahr' => $expense['jahr']])) ?>">Zur Belegliste</a>
+    </div>
+    <?php if (!$listenzeilen): ?>
+      <p class="small muted">Mit dieser Buchung ist noch keine Zeile der Belegliste aus dem Haushaltssystem verknüpft.</p>
+    <?php else: ?>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Nr.</th><th>Datum</th><th>Empfänger, Angaben</th><th class="num">Betrag</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          <?php foreach ($listenzeilen as $z): $teile = explode(', ', (string)$z['empfaenger'], 2); ?>
+            <tr>
+              <td class="nowrap"><?= (int)$z['nr'] ?></td>
+              <td class="nowrap"><?= e(de_date((string)$z['datum'])) ?></td>
+              <td><strong><?= e(trim($teile[1] ?? $teile[0])) ?></strong><div class="small muted"><?= e((string)$z['angaben']) ?> · <?= e((string)$z['titel']) ?></div></td>
+              <td class="num nowrap"><?= e(money(belegliste_buchungsbetrag($z))) ?></td>
+              <td class="small"><span class="badge badge--outline"><?= e((string)$z['status']) ?></span> <span class="muted"><?= e(BELEGLISTE_STATUS[(string)$z['status']] ?? '') ?></span></td>
+              <td>
+                <form method="post" class="inline-form" action="<?= e(url('expense_edit', ['id' => $expense['id']])) ?>">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="action" value="belegliste_weg">
+                  <input type="hidden" name="zeile" value="<?= (int)$z['id'] ?>">
+                  <button class="btn btn--sec btn--sm" type="submit" data-confirm="Verknüpfung mit Beleg <?= (int)$z['nr'] ?> lösen? Die Buchung bleibt bestehen.">Lösen</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php if (count($listenzeilen) > 1): ?>
+        <p class="small muted"><?= count($listenzeilen) ?> Zeilen, zusammen <?= e(money(array_sum(array_map('belegliste_buchungsbetrag', $listenzeilen)))) ?> – diese Buchung: <?= e(money((float)$expense['betrag_brutto'])) ?>.</p>
+      <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($listeOffen): $passend = array_values(array_filter($listeOffen, static fn($z) => !empty($z['passt']))); $andere = array_values(array_filter($listeOffen, static fn($z) => empty($z['passt']))); ?>
+      <form method="post" class="form" action="<?= e(url('expense_edit', ['id' => $expense['id']])) ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="belegliste_dazu">
+        <div class="field">
+          <label for="listenzeile">Zeile der Belegliste verknüpfen</label>
+          <select id="listenzeile" name="zeile" required>
+            <option value=""><?= $passend ? '– Zeile wählen –' : '– keine offene Zeile mit diesem Betrag; andere wählen –' ?></option>
+            <?php if ($passend): ?>
+              <optgroup label="Gleicher Betrag">
+                <?php foreach ($passend as $z): ?><option value="<?= (int)$z['id'] ?>"><?= e($zeileText($z)) ?></option><?php endforeach; ?>
+              </optgroup>
+            <?php endif; ?>
+            <?php if ($andere): ?>
+              <optgroup label="Andere offene Zeilen">
+                <?php foreach ($andere as $z): ?><option value="<?= (int)$z['id'] ?>"><?= e($zeileText($z)) ?></option><?php endforeach; ?>
+              </optgroup>
+            <?php endif; ?>
+          </select>
+          <small class="muted">Zur Wahl stehen die offenen Zeilen des Haushaltsjahres <?= (int)$expense['jahr'] ?>. Die Buchung selbst wird dabei nicht verändert. Viele Zeilen auf einmal (Sammelbuchung) gehen in der Belegliste.</small>
+        </div>
+        <div class="btnrow"><button class="btn btn--sec" type="submit">Verknüpfen</button></div>
+      </form>
+    <?php endif; ?>
+  </section>
+<?php endif; ?>
+
 <?php if (!$isNew): ?>
   <form method="post" class="card" action="<?= e(url('expense_edit', ['id' => $expense['id']])) ?>">
     <?= csrf_field() ?>
