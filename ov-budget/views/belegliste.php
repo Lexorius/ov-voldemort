@@ -1,0 +1,141 @@
+<?php
+/** @var int $jahr @var array $jahre @var array $filter @var array $zahlen @var array $titelListe @var array $zeilen
+ *  @var array $kandidaten @var array $vorwahl @var array $blatt @var array $hier @var array $errors */
+$offenAufSeite = count(array_filter($zeilen, static fn($z) => $z['expense_id'] === null && (int)$z['ignoriert'] === 0));
+$blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => 'belegliste', 'params' => array_diff_key($hier, ['seite' => 1]) + ['jahr' => $jahr],
+    'zurueck' => '‹ Zurück', 'weiter' => 'Weiter ›']);
+?>
+<div class="pagehead">
+  <div>
+    <h1>Belegliste</h1>
+    <p>Die Belegliste aus dem Haushaltssystem einlesen und mit den Buchungen abgleichen. Eine Liste lässt sich beliebig oft einlesen – übernommen wird nur, was neu ist.</p>
+  </div>
+  <div class="btnrow"><a class="btn btn--sec" href="<?= e(url('expenses', ['jahr' => $jahr])) ?>">Zu den Buchungen</a></div>
+</div>
+
+<?php foreach ($errors as $f): ?>
+  <div class="alert alert--error"><?= e($f) ?></div>
+<?php endforeach; ?>
+
+<section class="card">
+  <h2>Liste einlesen</h2>
+  <form method="post" enctype="multipart/form-data" class="form" action="<?= e(url('belegliste')) ?>">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="einlesen">
+    <div class="field">
+      <label for="datei">Belegliste als PDF</label>
+      <?= upload_hinweis_html() ?><input type="file" id="datei" name="datei" accept="application/pdf,.pdf" required>
+      <small class="muted">So, wie das Haushaltssystem sie ausgibt – nicht gescannt. Gelesen wird nach den Positionen im PDF; stimmt die Summe am Ende der Liste nicht mit den gelesenen Beträgen überein,
+        wird nichts übernommen. Die Datei selbst wird nicht aufbewahrt. Wechselt eine Zeile nur den Status (B = gebucht, K = Kasse), ist sie keine neue Zeile.</small>
+    </div>
+    <div class="btnrow"><button class="btn" type="submit">Einlesen</button></div>
+  </form>
+</section>
+
+<?php if ($jahre): ?>
+<form class="card card--tight" method="get" data-autosubmit>
+  <input type="hidden" name="p" value="belegliste">
+  <div class="filters">
+    <div class="field">
+      <label for="jahr">Haushaltsjahr</label>
+      <select id="jahr" name="jahr">
+        <?php foreach ($jahre as $j): ?><option value="<?= $j ?>" <?= $j === $jahr ? 'selected' : '' ?>><?= $j ?></option><?php endforeach; ?>
+      </select>
+    </div>
+    <div class="field">
+      <label for="zustand">Zeilen</label>
+      <select id="zustand" name="zustand">
+        <?php foreach (BELEGLISTE_ZUSTAND as $key => $label): ?>
+          <option value="<?= e($key) ?>" <?= $filter['zustand'] === $key ? 'selected' : '' ?>><?= e($label) ?> (<?= (int)$zahlen[$key] ?>)</option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="field">
+      <label for="titel">Titel / Objekt</label>
+      <select id="titel" name="titel">
+        <option value="">alle</option>
+        <?php foreach ($titelListe as $t => $anzahl): ?>
+          <option value="<?= e((string)$t) ?>" <?= (string)$t === $filter['titel'] ? 'selected' : '' ?>><?= e((string)$t) ?> (<?= (int)$anzahl ?>)</option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="field">
+      <label for="q">Suche</label>
+      <input type="search" id="q" name="q" value="<?= e($filter['q']) ?>" placeholder="Empfänger, Angaben, Nummer">
+    </div>
+    <noscript><button class="btn btn--sec" type="submit">Filtern</button></noscript>
+  </div>
+</form>
+
+<?php if (!$zeilen): ?>
+  <div class="card empty"><?= $filter['zustand'] === 'offen' && $filter['titel'] === '' && $filter['q'] === '' ? 'Keine offenen Zeilen – alles ist zugeordnet oder bewusst nicht übernommen.' : 'Keine Zeilen zu diesem Filter.' ?></div>
+<?php else: ?>
+  <form method="post" class="card" action="<?= e(url('belegliste', $hier + ['jahr' => $jahr])) ?>">
+    <?= csrf_field() ?>
+    <?php if ($blaetterer !== ''): ?><div class="seiten--oben"><?= $blaetterer ?></div><?php endif; ?>
+    <div class="tablewrap">
+      <table class="data">
+        <thead><tr><th>Nr.</th><th>Datum</th><th>Empfänger, Angaben</th><th>Titel / Objekt</th><th class="num">Betrag</th><th>Status</th><th>Buchung</th></tr></thead>
+        <tbody>
+        <?php foreach ($zeilen as $z):
+            $id = (int)$z['id'];
+            $betrag = belegliste_buchungsbetrag($z);
+            $einnahme = belegliste_art($z) === 'einnahme';
+            $teile = explode(', ', (string)$z['empfaenger'], 2); ?>
+          <tr<?= (int)$z['ignoriert'] === 1 ? ' class="is-muted"' : '' ?>>
+            <td class="nowrap"><?= (int)$z['nr'] ?></td>
+            <td class="nowrap"><?= e(de_date((string)$z['datum'])) ?></td>
+            <td>
+              <strong><?= e(trim($teile[1] ?? $teile[0])) ?></strong>
+              <div class="small muted"><?= e((string)$z['angaben']) ?></div>
+            </td>
+            <td class="small nowrap"><?= e((string)$z['titel']) ?><div class="muted"><?= e((string)$z['fart']) ?></div></td>
+            <td class="num nowrap">
+              <?= e(money($betrag)) ?>
+              <?php if ($einnahme): ?><div class="small muted">Einnahme</div><?php endif; ?>
+              <?php if (abs((float)$z['betrag_beleg'] - $betrag) >= 0.005): ?><div class="small muted">Beleg <?= e(money((float)$z['betrag_beleg'])) ?></div><?php endif; ?>
+            </td>
+            <td class="small"><span class="badge badge--outline" title="<?= e(BELEGLISTE_STATUS[(string)$z['status']] ?? '') ?>"><?= e((string)$z['status']) ?></span>
+              <span class="muted"><?= e(BELEGLISTE_STATUS[(string)$z['status']] ?? '') ?></span></td>
+            <td>
+              <?php if ($z['expense_id'] !== null): ?>
+                <a href="<?= e(url('expense_edit', ['id' => $z['expense_id']])) ?>"><?= e((string)$z['buchung_bezeichnung']) ?></a>
+                <span class="small muted"><?= e(money((float)$z['buchung_betrag'])) ?></span>
+                <button class="btn btn--sec btn--sm" type="submit" name="zurueck" value="<?= $id ?>" formnovalidate
+                        data-confirm="Zuordnung von Beleg <?= (int)$z['nr'] ?> lösen? Die Buchung bleibt bestehen.">Lösen</button>
+              <?php elseif ((int)$z['ignoriert'] === 1): ?>
+                <span class="small muted">nicht übernommen</span>
+                <button class="btn btn--sec btn--sm" type="submit" name="zurueck" value="<?= $id ?>" formnovalidate>Wieder aufnehmen</button>
+              <?php else: ?>
+                <select name="ziel[<?= $id ?>]" aria-label="Was mit Beleg <?= (int)$z['nr'] ?> geschieht">
+                  <option value="">– noch nichts –</option>
+                  <option value="neu">neue <?= $einnahme ? 'Einnahme' : 'Ausgabe' ?> anlegen</option>
+                  <?php foreach ($kandidaten[$id] ?? [] as $b): ?>
+                    <option value="<?= (int)$b['id'] ?>" <?= ($vorwahl[$id] ?? 0) === (int)$b['id'] ? 'selected' : '' ?>>zuordnen: <?= e(de_date((string)$b['datum'])) ?> · <?= e(mb_strimwidth((string)$b['bezeichnung'], 0, 50, '…')) ?></option>
+                  <?php endforeach; ?>
+                  <option value="weg">nicht übernehmen</option>
+                </select>
+                <?php if (!($kandidaten[$id] ?? [])): ?><div class="small muted">keine Buchung mit diesem Betrag</div><?php endif; ?>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?= $blaetterer ?>
+    <?php if ($offenAufSeite > 0): ?>
+      <div class="field field--check" style="margin-top:1rem">
+        <input type="checkbox" id="rest_neu" name="rest_neu" value="1">
+        <label for="rest_neu">Für alle Zeilen dieser Seite ohne Auswahl eine neue Buchung anlegen</label>
+      </div>
+      <div class="btnrow">
+        <button class="btn" type="submit">Auswahl übernehmen</button>
+        <span class="small muted">Vorgewählt ist nur, was sicher passt: gleicher Betrag und dazu gleiche Belegnummer oder gleicher Tag. Bestehende Buchungen werden nicht verändert.</span>
+      </div>
+    <?php endif; ?>
+    <p class="small muted" style="margin-bottom:0"><?= (int)$blatt['gesamt'] === 1 ? '1 Zeile' : (int)$blatt['gesamt'] . ' Zeilen' ?>
+      <?= (int)$blatt['seiten'] > 1 ? ' · Seite ' . (int)$blatt['seite'] . ' von ' . (int)$blatt['seiten'] . ' – die Auswahl gilt je Seite' : '' ?>.</p>
+  </form>
+<?php endif; ?>
+<?php endif; ?>

@@ -3184,6 +3184,35 @@ SQL);
         }
     }
     $merken('117_material_fahrzeug_stein_katalog');
+
+    /* ---------- 118: Zeilen der Belegliste aus dem Haushaltssystem ---------- */
+    if (ovb_table_exists($pdo, 'expenses') && !ovb_table_exists($pdo, 'belegliste_zeilen')) {
+        $pdo->exec("CREATE TABLE belegliste_zeilen (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  jahr          SMALLINT      NOT NULL,
+  nr            INT UNSIGNED  NOT NULL,
+  datum         DATE          NOT NULL,
+  empfaenger    VARCHAR(200)  NOT NULL DEFAULT '',
+  angaben       VARCHAR(200)  NOT NULL DEFAULT '',
+  titel         VARCHAR(20)   NOT NULL DEFAULT '',
+  fart          VARCHAR(10)   NOT NULL DEFAULT '',
+  betrag        DECIMAL(12,2) NOT NULL DEFAULT 0,
+  betrag_titel  DECIMAL(12,2) NOT NULL DEFAULT 0,
+  betrag_beleg  DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status        VARCHAR(5)    NOT NULL DEFAULT '',
+  lfd           SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  expense_id    INT UNSIGNED  NULL,
+  ignoriert     TINYINT(1)    NOT NULL DEFAULT 0,
+  created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_belegzeile (jahr, nr, titel, betrag_titel, lfd),
+  KEY idx_belegzeile_expense (expense_id),
+  CONSTRAINT fk_belegzeile_expense FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $say('Tabelle belegliste_zeilen angelegt.');
+    }
+    $merken('118_belegliste');
 }
 
 /**

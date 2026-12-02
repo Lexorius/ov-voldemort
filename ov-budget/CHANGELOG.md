@@ -1,5 +1,34 @@
 # Änderungsverlauf
 
+## 2.1.98.0
+
+- **Neu: Belegliste einlesen.** Unter *Budget → Buchungen → Belegliste* lässt
+  sich die Belegliste aus dem Haushaltssystem als PDF hochladen. Jede Zeile
+  steht danach mit Nummer, Datum, Empfänger, Angaben, Titel/Objekt, Betrag und
+  Status in einer Liste und lässt sich einer bestehenden Buchung **zuordnen**,
+  als **neue Buchung anlegen** oder bewusst **nicht übernehmen**.
+- **Gelesen wird ohne KI,** nach den Positionen im PDF. Ein Versuch mit der
+  lokalen KI auf dem Textauszug ergab 45 falsche Beträge bei 46 Zeilen, weil
+  der Auszug die Betragsspalte gegen die Belegzeilen verschiebt. Gegenprobe
+  ist die Summe am Ende der Liste: Stimmt sie nicht mit den gelesenen
+  Beträgen überein, wird nichts übernommen. Gescannte Listen ohne Textebene
+  werden abgewiesen. Die Datei selbst wird nicht aufbewahrt.
+- **Mehrfach einlesen:** Eine Zeile wird an Haushaltsjahr, Nummer,
+  Titel/Objekt und Betrag wiedererkannt. Beim nächsten Einlesen kommt nur
+  dazu, was neu ist; Zuordnungen bleiben. Wechselt eine Zeile den Status
+  (B = gebucht, K = Kasse), ist das keine neue Zeile – der Status wird
+  nachgetragen.
+- **Zuordnen:** Zur Wahl stehen Buchungen gleicher Art mit gleichem Betrag
+  (dem der Zeile oder dem des ganzen Belegs). Vorgewählt ist nur, was sicher
+  passt: dazu gleiche Belegnummer oder gleicher Tag. Bestehende Buchungen
+  werden nicht verändert.
+- **Neue Buchung aus einer Zeile:** Minus ist eine Ausgabe, sonst eine
+  Einnahme. Belegnummer und Titel/Objekt werden übernommen, die Kategorie,
+  wenn am Objektkonto mit dieser Nummer genau eine hängt. K wird *bezahlt*,
+  B bei Ausgaben *gebucht*, bei Einnahmen *gestellt*. Der Stichtag des
+  Haushaltsjahres gilt auch hier.
+- Wanderung 118: Tabelle `belegliste_zeilen`.
+
 ## 2.1.97.0
 
 - **Technisches Material auf Fahrzeugen:** Je Eintrag lässt sich wählen, auf

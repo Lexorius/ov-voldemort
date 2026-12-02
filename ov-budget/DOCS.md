@@ -532,6 +532,54 @@ niemand im November von der Telefonrechnung überrascht wird.
   Budgetübersicht zeigt diese Zeile ebenfalls. Für vergangene Jahre ist die Hochrechnung das
   Gebuchte; die Durchschnitte helfen bei der Planung des nächsten Jahres.
 
+## Belegliste aus dem Haushaltssystem
+
+Die Belegliste, die das Haushaltssystem als PDF ausgibt, lässt sich einlesen
+und mit den Buchungen abgleichen: *Budget → Buchungen → Belegliste* (für die
+OV-Leitung). So zeigt sich, was dort gebucht ist und hier noch fehlt.
+
+**Einlesen.** Die Liste so hochladen, wie das Haushaltssystem sie ausgibt –
+nicht gescannt. Gelesen wird **ohne KI**, nach den Positionen der Wörter im
+PDF: Was auf derselben Höhe steht, ist eine Zeile; die Spalten ergeben sich
+aus der Kopfzeile. Der bloße Textauszug taugt dafür nicht, er verschiebt die
+Betragsspalte gegen die Belegzeilen. **Gegenprobe** ist die Summe am Ende der
+Liste: Stimmt sie nicht mit den gelesenen Beträgen überein, fehlt sie oder
+lässt sich eine Zeile nicht sicher lesen, wird nichts übernommen. Die Datei
+selbst wird nicht aufbewahrt; die gelesenen Zeilen – mit den Namen der
+Empfänger – stehen danach in der Datenbank.
+
+**Mehrfach einlesen.** Eine Liste lässt sich beliebig oft einlesen, auch mit
+anderem Zeitraum. Eine Zeile wird an Haushaltsjahr, Nummer, Titel/Objekt und
+Betrag wiedererkannt; dazu kommt nur, was neu ist, und Zuordnungen bleiben.
+Der **Status** gehört nicht dazu: Wechselt eine Zeile von **B** (gebucht) auf
+**K** (Kasse), ist das keine neue Zeile – der Status wird nachgetragen. Was in
+einer späteren Liste fehlt, bleibt stehen.
+
+**Abgleichen.** Je offener Zeile gibt es vier Möglichkeiten:
+
+* **zuordnen** – an eine bestehende Buchung hängen. Zur Wahl stehen Buchungen
+  desselben Haushaltsjahres mit gleicher Art und gleichem Betrag (dem der
+  Zeile oder dem des ganzen Belegs). Vorgewählt ist nur, was sicher passt:
+  dazu gleiche Belegnummer oder gleicher Tag. Die Buchung wird dabei nicht
+  verändert.
+* **neue Buchung anlegen** – Minus ist eine Ausgabe, alles andere eine
+  Einnahme. Übernommen werden Datum, Betrag, Empfänger, Angaben als
+  Bezeichnung, die Nummer als Belegnummer und Titel/Objekt als Referenz. Die
+  Kategorie wird gesetzt, wenn am Objektkonto mit der Nummer des Titels genau
+  eine hängt. **K** wird *bezahlt*; **B** wird bei einer Ausgabe *gebucht*, bei
+  einer Einnahme *gestellt*. Steht in der Spalte BETRAG 0,00 (eine Forderung,
+  die noch nicht eingegangen ist), gilt der Betrag am Titel. Der Stichtag des
+  Haushaltsjahres gilt auch hier.
+* **nicht übernehmen** – für Zeilen, die im Budget des Ortsverbands nichts zu
+  suchen haben, etwa Mittelzuweisungen. Sie verschwinden aus den offenen
+  Zeilen und lassen sich wieder aufnehmen.
+* **noch nichts** – die Zeile bleibt offen.
+
+Der Haken *Für alle Zeilen dieser Seite ohne Auswahl eine neue Buchung
+anlegen* erspart das Durchklicken. Eine Zuordnung lässt sich wieder lösen; die
+Buchung bleibt dann bestehen. Wird eine Buchung gelöscht, ist ihre Zeile
+wieder offen.
+
 ## Objektkonten
 
 Eine zweite Sicht auf die Buchungen, neben der Statistik nach Kategorien.

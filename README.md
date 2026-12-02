@@ -70,7 +70,8 @@ Connector braucht beim Hoster 8.4.28 oder neuer.
 * **Budget** – Jahresbudget und Budgettöpfe, Ausgaben und Einnahmen (Einsätze,
   technische Hilfeleistung, Spenden …), Übersicht nach Kategorie und Monat mit
   Grafik, Stand je Ausgabe (bezahlt, gebucht, geplant). Jede Buchung kann zu
-  einem **Einsatz** gehören. **Objektkonten** als
+  einem **Einsatz** gehören. Die **Belegliste** des Haushaltssystems lässt
+  sich als PDF einlesen und mit den Buchungen abgleichen. **Objektkonten** als
   zweite Auswertung: mehrere Kategorien laufen auf ein Konto, die Statistik
   nach Kategorien bleibt daneben bestehen. **Auslagen**: welcher Helfer
   vorgestreckt hat, wann es zur Regionalstelle weiterging und wann erstattet

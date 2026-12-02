@@ -25,6 +25,7 @@ $linkArgs = ['jahr' => $jahr, 'art' => $art];
     <?php if (can('manage_budget')): ?>
       <a class="btn" href="<?= e(url('expense_edit', ['jahr' => $jahr, 'art' => $art])) ?>">
         + <?= $istEinnahme ? 'Einnahme' : 'Ausgabe' ?></a>
+      <a class="btn btn--sec" href="<?= e(url('belegliste', ['jahr' => $jahr])) ?>">Belegliste</a>
     <?php endif; ?>
     <a class="btn btn--sec" href="<?= e(url('expenses_export', array_diff_key($_GET, ['p' => 1]) + $linkArgs)) ?>">CSV</a>
   </div>

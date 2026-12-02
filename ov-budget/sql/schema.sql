@@ -572,6 +572,33 @@ CREATE TABLE IF NOT EXISTS expense_links (
   CONSTRAINT fk_link_exp FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Zeilen der Belegliste aus dem Haushaltssystem, wie sie eingelesen wurden. Wiedererkannt wird
+-- eine Zeile an Jahr, Nummer, Titel und Betrag (lfd zaehlt durch, was darin gleich ist) - der
+-- Status (B = gebucht, K = Kasse) wechselt von Liste zu Liste und gehoert deshalb nicht dazu.
+CREATE TABLE IF NOT EXISTS belegliste_zeilen (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  jahr          SMALLINT      NOT NULL,
+  nr            INT UNSIGNED  NOT NULL,
+  datum         DATE          NOT NULL,
+  empfaenger    VARCHAR(200)  NOT NULL DEFAULT '',
+  angaben       VARCHAR(200)  NOT NULL DEFAULT '',
+  titel         VARCHAR(20)   NOT NULL DEFAULT '',
+  fart          VARCHAR(10)   NOT NULL DEFAULT '',
+  betrag        DECIMAL(12,2) NOT NULL DEFAULT 0,
+  betrag_titel  DECIMAL(12,2) NOT NULL DEFAULT 0,
+  betrag_beleg  DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status        VARCHAR(5)    NOT NULL DEFAULT '',
+  lfd           SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  expense_id    INT UNSIGNED  NULL,
+  ignoriert     TINYINT(1)    NOT NULL DEFAULT 0,
+  created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_belegzeile (jahr, nr, titel, betrag_titel, lfd),
+  KEY idx_belegzeile_expense (expense_id),
+  CONSTRAINT fk_belegzeile_expense FOREIGN KEY (expense_id) REFERENCES expenses(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ------------------------------------------------------------
 -- Kontakte (Behoerden, Feuerwehr, Firmen, Foerderer ...)
 -- ------------------------------------------------------------

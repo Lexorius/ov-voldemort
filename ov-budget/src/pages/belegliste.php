@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * Belegliste aus dem Haushaltssystem: PDF einlesen, Zeilen bestehenden
+ * Buchungen zuordnen oder als neue Buchung übernehmen.
+ *   ?jahr=…      Haushaltsjahr (Vorgabe: das neueste mit Zeilen)
+ *   ?zustand=…   offen (Vorgabe), zugeordnet, ausgeblendet, alle
+ *   ?titel=…     nur dieser Titel / dieses Objekt
+ *   ?q=…         Suche in Empfänger, Angaben, Nummer
+ */
+$user = require_login();
+if (!can('manage_budget')) {
+    flash('error', 'Die Belegliste liest die Leitung ein.');
+    redirect_route('budget');
+}
+
+$zustand = array_key_exists(get_str('zustand'), BELEGLISTE_ZUSTAND) ? get_str('zustand') : 'offen';
+$filter = ['zustand' => $zustand, 'titel' => trim(get_str('titel')), 'q' => trim(get_str('q'))];
+$hier = array_filter(['jahr' => get_int('jahr'), 'zustand' => $zustand === 'offen' ? '' : $zustand, 'titel' => $filter['titel'], 'q' => $filter['q'], 'seite' => get_int('seite')]);
+
+$errors = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (post_str('action') === 'einlesen') {
+        $f = $_FILES['datei'] ?? null;
+        if (!$f || (int)$f['error'] === UPLOAD_ERR_NO_FILE) {
+            $errors[] = 'Bitte die Belegliste als PDF auswählen.';
+        } elseif ((int)$f['error'] !== UPLOAD_ERR_OK) {
+            $errors[] = 'Die Datei konnte nicht hochgeladen werden (Fehlercode ' . (int)$f['error'] . ').';
+        } elseif ((int)$f['size'] > min(upload_max_bytes(), BELEGLISTE_MAX_BYTES)) {
+            $errors[] = 'Die Datei ist zu groß (höchstens ' . bytes_human(min(upload_max_bytes(), BELEGLISTE_MAX_BYTES)) . ').';
+        } elseif (!is_uploaded_file((string)$f['tmp_name']) || (string)file_get_contents((string)$f['tmp_name'], false, null, 0, 5) !== '%PDF-') {
+            $errors[] = 'Das ist kein PDF.';
+        } else {
+            // Die Datei wird nur gelesen und nicht aufbewahrt
+            $erg = belegliste_einlesen((string)$f['tmp_name']);
+            $errors = $erg['fehler'];
+            if (!$errors) {
+                flash('success', sprintf('Belegliste des Haushaltsjahres %d (Stand %s) eingelesen: %d neue %s, %d bekannt%s.',
+                    $erg['jahr'], de_date($erg['stand']), $erg['neu'], $erg['neu'] === 1 ? 'Zeile' : 'Zeilen', $erg['gleich'] + $erg['status'],
+                    $erg['status'] > 0 ? ' – bei ' . $erg['status'] . ' davon hat sich der Status geändert' : ''));
+                redirect_route('belegliste', ['jahr' => $erg['jahr']]);
+            }
+        }
+    } elseif (post_int('zurueck')) {
+        belegliste_zuruecksetzen((int)post_int('zurueck'));
+        flash('success', 'Die Zeile ist wieder offen.');
+        redirect_route('belegliste', $hier);
+    } else {
+        $ziele = post('ziel', []);
+        $erg = belegliste_uebernehmen(is_array($ziele) ? $ziele : [], post_bool('rest_neu') === 1, $user);
+        $teile = array_filter([
+            $erg['neu'] > 0 ? $erg['neu'] . ($erg['neu'] === 1 ? ' Buchung angelegt' : ' Buchungen angelegt') : '',
+            $erg['zugeordnet'] > 0 ? $erg['zugeordnet'] . ' zugeordnet' : '',
+            $erg['ausgeblendet'] > 0 ? $erg['ausgeblendet'] . ' nicht übernommen' : '',
+        ]);
+        if ($teile) {
+            flash('success', implode(', ', $teile) . '.');
+        }
+        foreach ($erg['fehler'] as $grund => $nummern) {
+            flash('error', 'Beleg ' . implode(', ', $nummern) . ': ' . $grund);
+        }
+        if (!$teile && !$erg['fehler']) {
+            flash('info', 'Es war nichts ausgewählt.');
+        }
+        redirect_route('belegliste', $hier);
+    }
+}
+
+$jahre = belegliste_jahre();
+$jahr = get_int('jahr') ?: ($jahre[0] ?? (int)date('Y'));
+$alle = belegliste_query($jahr, $filter);
+$blatt = seiten_blaettern(count($alle), get_int('seite') ?: 1, LISTE_JE_SEITE);
+$zeilen = array_slice($alle, $blatt['offset'], $blatt['pro_seite']);
+$offene = array_values(array_filter($zeilen, static fn($z) => $z['expense_id'] === null && (int)$z['ignoriert'] === 0));
+$kandidaten = belegliste_kandidaten($offene, $jahr);
+
+render('belegliste', [
+    'title'      => 'Belegliste',
+    'jahr'       => $jahr,
+    'jahre'      => $jahre,
+    'filter'     => $filter,
+    'zahlen'     => belegliste_zahlen($jahr),
+    'titelListe' => belegliste_titel($jahr),
+    'zeilen'     => $zeilen,
+    'kandidaten' => $kandidaten,
+    'vorwahl'    => belegliste_vorwahl($offene, $kandidaten),
+    'blatt'      => $blatt,
+    'hier'       => $hier,
+    'errors'     => $errors,
+]);

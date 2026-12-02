@@ -106,6 +106,9 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - **Objektkonten** als zweite Auswertung: mehrere Kategorien laufen auf ein
   Konto (etwa Getränke und Lebensmittel auf Verpflegung), die Statistik nach
   Kategorien bleibt daneben bestehen
+- **Belegliste einlesen**: die Belegliste des Haushaltssystems als PDF, ohne
+  KI nach Positionen gelesen und über die Summe geprüft; Zeilen bestehenden
+  Buchungen zuordnen oder als neue anlegen, beliebig oft einlesbar
 - **Budgettöpfe verwalten**: anlegen, ändern, stilllegen und zum Jahreswechsel
   aus dem Vorjahr übernehmen
 - **Stand je Ausgabe**: bezahlt, gebucht (Rechnung liegt vor) oder geplant;
