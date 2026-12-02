@@ -1,5 +1,28 @@
 # Änderungsverlauf
 
+## 2.1.99.1
+
+- **Belegliste: Zeilen markieren und zuordnen.** Jede offene Zeile hat ein
+  Markierfeld, das Feld in der Kopfzeile markiert alle offenen Zeilen der
+  Seite. Die markierten Zeilen lassen sich unter der Liste an **jede Buchung
+  des Haushaltsjahres** hängen – auch an eine, die bei der Zeile nicht
+  vorgeschlagen wird, weil ihr Betrag anders ist. Das geht ohne Filter; die
+  Buchung wird nicht verändert, zugeordnet werden nur Zeilen derselben Art.
+  *Alle Zeilen der Auswahl zuordnen* (über die Seite hinaus) bleibt daneben
+  und braucht weiter einen Filter.
+- **nginx wird wie PHP auf Sicherheitsfassungen geprüft.** Der Bau meldet,
+  ob die von Alpine edge gelieferte Fassung die Sicherheitsfassungen vom
+  18. und 23.11.2026 enthält (ab 1.30.8 im stabilen Zweig, 1.31.10 im
+  Hauptzweig – u. a. CVE-2026-123007, CVE-2026-125283, CVE-2026-132779), und
+  warnt, wenn nicht. *Verwaltung* zeigt die Lage neben der von PHP.
+- **Betroffen war das Add-on nicht:** Die Lücken stecken in TLS, HTTP/2,
+  HTTP/3, `resolver` und `alias` mit `try_files`. Der Webserver im Add-on
+  lauscht ohne TLS hinter dem Ingress von Home Assistant und nutzt nichts
+  davon; eine Prüfung hält fest, dass das so bleibt. Mit diesem Bau kommt
+  trotzdem die aktuelle Fassung.
+- Nicht geprüft wird der Webserver eines Connectors: Er gehört zum
+  jeweiligen Webspace.
+
 ## 2.1.99.0
 
 - **Belegliste: Sammelbuchungen.** Fasst eine Buchung viele Belege zusammen

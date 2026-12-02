@@ -56,6 +56,15 @@ RUN set -eux; \
     else \
         echo "WARNUNG: PHP $IST ist älter als $SOLL – es fehlen Sicherheitsfassungen; das Add-on neu bauen, sobald Alpine edge $SOLL liefert"; \
     fi; \
+    # nginx: Sicherheitsfassungen vom 18. und 23.11.2026 (u. a. CVE-2026-123007, CVE-2026-125283, CVE-2026-132779) –
+    # behoben ab 1.30.8 im stabilen Zweig, 1.31.10 im Hauptzweig. Dieselbe Prüfung wie bei PHP: warnen, nicht abbrechen.
+    NGINX_IST="$(nginx -v 2>&1 | sed -E 's#^.*nginx/([0-9]+\.[0-9]+\.[0-9]+).*$#\1#')"; \
+    case "$NGINX_IST" in 1.31.*) NGINX_SOLL=1.31.10;; *) NGINX_SOLL=1.30.8;; esac; \
+    if php$PHPV -r 'exit(version_compare($argv[1], $argv[2], "<") ? 1 : 0);' "$NGINX_IST" "$NGINX_SOLL"; then \
+        echo "nginx $NGINX_IST enthält die Sicherheitsfassungen (ab $NGINX_SOLL)"; \
+    else \
+        echo "WARNUNG: nginx $NGINX_IST ist älter als $NGINX_SOLL – es fehlen Sicherheitsfassungen; das Add-on neu bauen, sobald Alpine edge $NGINX_SOLL liefert"; \
+    fi; \
     ln -sf "/usr/bin/php$PHPV" /usr/bin/php; \
     ln -sf "/usr/sbin/php-fpm$PHPV" /usr/sbin/php-fpm; \
     ln -sfn "/etc/php$PHPV" /etc/php-current; \

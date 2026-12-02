@@ -231,6 +231,13 @@ $check('Sammelbuchung: es gilt die Auswahl, aber immer nur Offenes – auch wenn
 $GLOBALS['updates'] = [];
 $erg = belegliste_sammel_zuordnen(2026, ['titel' => '00421609'], 61);
 $check('Sammelbuchung: unbekannte Buchung oder anderes Haushaltsjahr – nichts zugeordnet', $erg['buchung'] === null && $erg['zugeordnet'] === 0 && belegliste_sammel_zuordnen(2025, [], 60)['buchung'] === null && $GLOBALS['updates'] === []);
+$GLOBALS['liste'] = [$z309, $z308, $z193, $z184];
+$GLOBALS['updates'] = [];
+$erg = belegliste_sammel_zuordnen(2026, [], 60, [11, 12, 14, 999]);
+$check('markierte Zeilen: nur die angehakten, nur offene des Jahres, nur gleiche Art – ohne Filter, unabhängig vom Betrag', $erg['zugeordnet'] === 2 && $erg['andere_art'] === 1 && $erg['summe'] === -5227.0
+    && $GLOBALS['updates'] === [['belegliste_zeilen', ['expense_id' => 60], [11]], ['belegliste_zeilen', ['expense_id' => 60], [14]]] && $GLOBALS['abfrage'][1] === [2026]);
+$GLOBALS['updates'] = [];
+$check('nichts markiert: nichts zugeordnet', belegliste_sammel_zuordnen(2026, [], 60, [])['zugeordnet'] === 0 && $GLOBALS['updates'] === []);
 $GLOBALS['liste'] = [];
 
 /* ---------- Von der Buchung aus ---------- */
@@ -298,14 +305,22 @@ $check('Ansicht, zugeordnete Zeile: Verweis auf die Buchung (maskiert) und Löse
     && !str_contains($html, 'name="ziel[30]"') && !str_contains($html, 'name="ziel[31]"'));
 $check('Ansicht: Filter mit Zahlen je Zustand, Haken für den Rest, Auswahl übernehmen', str_contains($html, 'offen (2)') && str_contains($html, 'nicht übernommen (1)') && str_contains($html, 'name="rest_neu"') && str_contains($html, 'Auswahl übernehmen')
     && str_contains($html, '00421633 (1)'));
-$check('Ansicht ohne Filter: keine Sammelbuchung angeboten', !str_contains($html, 'name="sammel_buchung"'));
+$check('Ansicht ohne die Angaben dazu: kein Zuordnen in Mengen, keine Markierfelder', !str_contains($html, 'name="sammel_buchung"') && !str_contains($html, 'name="markiert[]"'));
 $sammelSeite = render_partial('belegliste', ['zeilen' => [['buchung_bezeichnung' => null] + $z309, ['buchung_zeilen' => 84, 'buchung_zeilen_summe' => '-4670.85'] + $zugeordnet], 'kandidaten' => [10 => []], 'vorwahl' => [],
     'filter' => ['zustand' => 'offen', 'titel' => '00421609', 'q' => 'FG FG'], 'blatt' => seiten_blaettern(84, 1, 50), 'hier' => ['titel' => '00421609', 'q' => 'FG FG'],
-    'sammel' => ['summe' => -4670.85, 'buchungen' => [['id' => 60, 'art' => 'ausgabe', 'datum' => '2026-10-17', 'bezeichnung' => 'Auszahlung <Fahrtgelder>', 'betrag_brutto' => '5084.25'],
+    'sammel' => ['alle' => true, 'summe' => -4670.85, 'buchungen' => [['id' => 60, 'art' => 'ausgabe', 'datum' => '2026-10-17', 'bezeichnung' => 'Auszahlung <Fahrtgelder>', 'betrag_brutto' => '5084.25'],
         ['id' => 54, 'art' => 'einnahme', 'datum' => '2026-10-16', 'bezeichnung' => 'SB Sammeltopf', 'betrag_brutto' => '3000.00']]]] + $basis);
-$check('Ansicht mit Filter: Sammelbuchung mit Zahl und Summe der Auswahl, Buchungen zur Wahl (maskiert), Rückfrage vor dem Zuordnen', str_contains($sammelSeite, '84 offenen Zeilen') && str_contains($sammelSeite, '-4.670,85')
+$check('Ansicht mit Filter: Sammelbuchung mit Zahl und Summe der Auswahl, Buchungen zur Wahl (maskiert), Rückfrage vor dem Zuordnen', str_contains($sammelSeite, 'Alle 84 Zeilen der Auswahl zuordnen (zusammen -4.670,85')
     && str_contains($sammelSeite, '<option value="60">17.10.2026 · Auszahlung &lt;Fahrtgelder&gt; · 5.084,25') && str_contains($sammelSeite, '(Einnahme)</option>')
-    && (bool)preg_match('/name="action" value="sammel" formnovalidate\s+data-confirm="Alle 84 Zeilen[^"]*">Alle 84 Zeilen zuordnen/', $sammelSeite) && str_contains($sammelSeite, 'titel=00421609'));
+    && (bool)preg_match('/name="action" value="sammel" formnovalidate\s+data-confirm="Alle 84 Zeilen[^"]*">Alle 84 Zeilen/', $sammelSeite) && str_contains($sammelSeite, 'titel=00421609'));
+$check('Ansicht: jede offene Zeile hat ein Markierfeld, die Kopfzeile eines für alle; zugeordnete Zeilen haben keins', substr_count($sammelSeite, 'name="markiert[]"') === 1 && str_contains($sammelSeite, 'name="markiert[]" value="10"')
+    && str_contains($sammelSeite, 'data-alle-markieren="markiert[]"') && str_contains($sammelSeite, 'name="action" value="markierte"') && !str_contains($sammelSeite, 'name="markiert[]" value="30"'));
+$ohneFilter = render_partial('belegliste', ['zeilen' => [['buchung_bezeichnung' => null] + $z309], 'kandidaten' => [10 => []], 'vorwahl' => [], 'filter' => ['zustand' => 'offen', 'titel' => '', 'q' => ''],
+    'sammel' => ['alle' => false, 'summe' => 0.0, 'buchungen' => [['id' => 60, 'art' => 'ausgabe', 'datum' => '2026-10-17', 'bezeichnung' => 'Auszahlung Fahrtgelder', 'betrag_brutto' => '5084.25']]]] + $basis);
+$check('Ansicht ohne Filter: markieren und jeder Buchung des Jahres zuordnen geht, „alle der Auswahl" nicht', str_contains($ohneFilter, 'name="markiert[]" value="10"') && str_contains($ohneFilter, '<option value="60">')
+    && str_contains($ohneFilter, 'name="action" value="markierte"') && !str_contains($ohneFilter, 'name="action" value="sammel"'));
+$js = $lies('public/assets/js/app.js');
+$check('Skript: das Feld in der Kopfzeile markiert alle Felder gleichen Namens im Formular', str_contains($js, "input[data-alle-markieren]") && str_contains($js, "feld.name === alle.getAttribute('data-alle-markieren')"));
 $check('Ansicht: an einer Sammelbuchung steht, wie viele Zeilen daran hängen und was sie zusammen ausmachen', str_contains($sammelSeite, 'Sammelbuchung: 84 Zeilen, zusammen -4.670,85') && !str_contains($html, 'Sammelbuchung:'));
 $leer = render_partial('belegliste', ['jahre' => [], 'zeilen' => [], 'kandidaten' => [], 'vorwahl' => [], 'blatt' => seiten_blaettern(0, 1, 50), 'errors' => ['Das ist kein PDF.']] + $basis);
 $check('Ansicht ohne eingelesene Liste: nur das Hochladen, Fehler steht da', str_contains($leer, 'name="datei"') && str_contains($leer, 'Das ist kein PDF.') && !str_contains($leer, 'name="zustand"') && !str_contains($leer, 'Auswahl übernehmen'));
@@ -316,7 +331,8 @@ $check('Ansicht ohne offene Zeilen: sagt, dass alles erledigt ist', str_contains
 $seite = $lies('src/pages/belegliste.php');
 $check('Seite: nur mit Budget-Pflegerecht, nur echte PDF-Uploads in begrenzter Größe, Datei wird nicht aufbewahrt', str_contains($seite, "can('manage_budget')") && str_contains($seite, "'%PDF-'") && str_contains($seite, 'is_uploaded_file')
     && str_contains($seite, 'BELEGLISTE_MAX_BYTES') && !str_contains($seite, 'move_uploaded_file'));
-$check('Seite: Sammelbuchung nur mit Filter und nur bei offenen Zeilen', str_contains($seite, "\$filter['titel'] === '' && \$filter['q'] === ''") && str_contains($seite, "\$zustand === 'offen' && \$alle"));
+$check('Seite: „alle der Auswahl" nur mit Filter und nur bei offenen Zeilen; markierte brauchen keinen Filter, aber mindestens eine Zeile', str_contains($seite, "\$markiert === null && \$filter['titel'] === '' && \$filter['q'] === ''")
+    && str_contains($seite, "\$zustand === 'offen' && \$alle") && str_contains($seite, 'if ($markiert === []) {') && str_contains($seite, "'sammel'     => \$offene ? ["));
 $check('Route, Bibliothek, Menü, Knopf bei den Buchungen', str_contains($lies('public/index.php'), "'belegliste'         => 'belegliste'") && str_contains($lies('src/bootstrap.php'), "/lib/belegliste.php'")
     && str_contains($lies('src/lib/nav.php'), "'belegliste'") && str_contains($lies('views/expenses.php'), "url('belegliste'"));
 $schema = $lies('sql/schema.sql');

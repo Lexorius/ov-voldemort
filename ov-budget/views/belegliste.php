@@ -76,7 +76,7 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
     <?php if ($blaetterer !== ''): ?><div class="seiten--oben"><?= $blaetterer ?></div><?php endif; ?>
     <div class="tablewrap">
       <table class="data">
-        <thead><tr><th>Nr.</th><th>Datum</th><th>Empfänger, Angaben</th><th>Titel / Objekt</th><th class="num">Betrag</th><th>Status</th><th>Buchung</th></tr></thead>
+        <thead><tr><th><?php if ($sammel && $offenAufSeite > 0): ?><input type="checkbox" data-alle-markieren="markiert[]" aria-label="Alle offenen Zeilen dieser Seite markieren" title="Alle markieren"><?php endif; ?></th><th>Nr.</th><th>Datum</th><th>Empfänger, Angaben</th><th>Titel / Objekt</th><th class="num">Betrag</th><th>Status</th><th>Buchung</th></tr></thead>
         <tbody>
         <?php foreach ($zeilen as $z):
             $id = (int)$z['id'];
@@ -84,6 +84,7 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
             $einnahme = belegliste_art($z) === 'einnahme';
             $teile = explode(', ', (string)$z['empfaenger'], 2); ?>
           <tr<?= (int)$z['ignoriert'] === 1 ? ' class="is-muted"' : '' ?>>
+            <td><?php if ($sammel && $z['expense_id'] === null && (int)$z['ignoriert'] === 0): ?><input type="checkbox" name="markiert[]" value="<?= $id ?>" aria-label="Beleg <?= (int)$z['nr'] ?> markieren"><?php endif; ?></td>
             <td class="nowrap"><?= (int)$z['nr'] ?></td>
             <td class="nowrap"><?= e(de_date((string)$z['datum'])) ?></td>
             <td>
@@ -140,9 +141,9 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
     <?php endif; ?>
     <?php if ($sammel): $n = (int)$blatt['gesamt']; ?>
       <div id="sammel" style="margin-top:1.2rem">
-        <h3>Sammelbuchung</h3>
-        <p class="small">Gehören alle <?= $n === 1 ? 'die eine offene Zeile' : $n . ' offenen Zeilen' ?> dieser Auswahl (zusammen <?= e(money((float)$sammel['summe'])) ?>) zu einer Buchung, die sie zusammenfasst –
-          etwa die Fahrtkosten vieler Helfer? Dann hier auf einmal zuordnen. Der Betrag der Buchung muss dafür nicht passen; sie wird nicht verändert.</p>
+        <h3>Markierte Zeilen einer Buchung zuordnen</h3>
+        <p class="small">Zeilen links markieren – das Feld in der Kopfzeile markiert alle offenen dieser Seite – und die Buchung wählen, zu der sie gehören. Zur Wahl stehen alle Buchungen des Haushaltsjahres,
+          auch die, die bei der Zeile nicht vorgeschlagen werden. Der Betrag muss dafür nicht passen (Sammelbuchung, etwa die Fahrtkosten vieler Helfer); die Buchung wird nicht verändert.</p>
         <div class="field">
           <label for="sammel_buchung">Buchung, zu der die Zeilen gehören</label>
           <select id="sammel_buchung" name="sammel_buchung">
@@ -153,8 +154,12 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
           </select>
         </div>
         <div class="btnrow">
-          <button class="btn btn--sec" type="submit" name="action" value="sammel" formnovalidate
-                  data-confirm="<?= $n === 1 ? 'Die Zeile' : 'Alle ' . $n . ' Zeilen' ?> dieser Auswahl der gewählten Buchung zuordnen?"><?= $n === 1 ? 'Zeile zuordnen' : 'Alle ' . $n . ' Zeilen zuordnen' ?></button>
+          <button class="btn btn--sec" type="submit" name="action" value="markierte" formnovalidate>Markierte zuordnen</button>
+          <?php if ($sammel['alle']): ?>
+            <button class="btn btn--sec" type="submit" name="action" value="sammel" formnovalidate
+                    data-confirm="<?= $n === 1 ? 'Die Zeile' : 'Alle ' . $n . ' Zeilen' ?> dieser Auswahl der gewählten Buchung zuordnen – auch die auf den anderen Seiten?"><?= $n === 1
+                      ? 'Die eine Zeile der Auswahl zuordnen' : 'Alle ' . $n . ' Zeilen der Auswahl zuordnen (zusammen ' . e(money((float)$sammel['summe'])) . ')' ?></button>
+          <?php endif; ?>
         </div>
       </div>
     <?php endif; ?>

@@ -25,6 +25,48 @@ const PHP_SICHER_AB = ['8.5' => '8.5.13', '8.4' => '8.4.28', '8.3' => '8.3.37', 
 const PHP_LUECKE = 'PHP2Shell (CVE-2026-109618, CVE-2026-109619)';
 const PHP_LUECKEN_NOVEMBER = 'die Sicherheitsfassungen vom 19.11.2026 (u. a. CVE-2026-129496, CVE-2026-126714, CVE-2026-129289)';
 
+/**
+ * nginx: Sicherheitsfassungen vom 18.11.2026 (1.30.7 / 1.31.9 – u. a. HTTP/2, HTTP/3, resolver,
+ * alias mit try_files) und vom 23.11.2026 (1.30.8 / 1.31.10 – CVE-2026-132779, ssl_early_data).
+ * Das Add-on nutzt nichts davon: Es lauscht ohne TLS hinter dem Ingress von Home Assistant.
+ * Geprüft wird trotzdem – die Konfiguration kann sich ändern, die Fassung soll stimmen.
+ */
+const NGINX_SICHER_AB = ['1.30' => '1.30.8', '1.31' => '1.31.10'];
+const NGINX_LUECKEN = 'die Sicherheitsfassungen vom 18. und 23.11.2026 (u. a. CVE-2026-123007, CVE-2026-125283, CVE-2026-132779)';
+
+/**
+ * Fehlen dieser nginx-Fassung bekannte Sicherheitsfassungen? null = nein oder unbekannt, sonst der
+ * Grund für Menschen. Zweige vor 1.30 bekommen keine Korrekturen mehr, neuere als bekannt gelten
+ * als aktuell. Reine Funktion.
+ */
+function nginx_verwundbar(string $version): ?string
+{
+    if (!preg_match('/(\d+)\.(\d+)\.\d+/', $version, $m)) {
+        return null;
+    }
+    $ab = NGINX_SICHER_AB[$m[1] . '.' . $m[2]] ?? null;
+    if ($ab === null) {
+        return version_compare($m[0], '1.30.0', '<')
+            ? sprintf('nginx %s gehört zu einem Zweig ohne Sicherheitsupdates – es fehlen %s.', $m[0], NGINX_LUECKEN)
+            : null;
+    }
+    return version_compare($m[0], $ab, '<') ? sprintf('nginx %s fehlen %s – behoben ab %s.', $m[0], NGINX_LUECKEN, $ab) : null;
+}
+
+/**
+ * Lage des Webservers für die Verwaltung, aus der Angabe des Servers („nginx/1.30.8").
+ * null, wenn kein nginx davor steht oder die Fassung nicht mitkommt. Reine Funktion.
+ */
+function nginx_lage(string $software): ?array
+{
+    if (!preg_match('#nginx/(\d+\.\d+)\.\d+#i', $software, $m)) {
+        return null;
+    }
+    $version = substr($m[0], 6);
+    $grund = nginx_verwundbar($version);
+    return ['version' => $version, 'verwundbar' => $grund !== null, 'grund' => $grund, 'sicher_ab' => NGINX_SICHER_AB[$m[1]] ?? null];
+}
+
 /** Ist PHP2Shell in dieser Fassung noch offen? Unbekannte Angaben und neuere Zweige: nein. Reine Funktion. */
 function php2shell_offen(string $version): bool
 {

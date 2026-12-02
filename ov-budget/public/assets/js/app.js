@@ -232,6 +232,15 @@
     sel.addEventListener('change', function () { sel.form.submit(); });
   });
 
+  /* Listen mit Markierfeldern: das Feld in der Kopfzeile markiert alle Zeilen der Seite (data-alle-markieren = Name der Felder) */
+  document.querySelectorAll('input[data-alle-markieren]').forEach(function (alle) {
+    alle.addEventListener('change', function () {
+      alle.form.querySelectorAll('input[type="checkbox"]').forEach(function (feld) {
+        if (feld.name === alle.getAttribute('data-alle-markieren')) { feld.checked = alle.checked; }
+      });
+    });
+  });
+
   /* Symbolwahl (taktisches Zeichen): neben der Auswahl das gewählte Zeichen zeigen */
   document.querySelectorAll('select[data-symbol-wahl]').forEach(function (sel) {
     var bild = document.getElementById(sel.getAttribute('data-symbol-wahl'));

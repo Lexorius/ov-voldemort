@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   ?zustand=…   offen (Vorgabe), zugeordnet, ausgeblendet, alle
  *   ?titel=…     nur dieser Titel / dieses Objekt
  *   ?q=…         Suche in Empfänger, Angaben, Nummer
- * Mit Filter lassen sich alle offenen Zeilen der Auswahl an eine Sammelbuchung hängen.
+ * Markierte Zeilen lassen sich an jede Buchung des Jahres hängen; mit Filter auch alle offenen Zeilen der Auswahl.
  */
 $user = require_login();
 if (!can('manage_budget')) {
@@ -43,14 +43,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect_route('belegliste', ['jahr' => $erg['jahr']]);
             }
         }
-    } elseif (post_str('action') === 'sammel') {
-        // Nur mit Filter: sonst hinge mit einem Klick die ganze Liste an einer Buchung
-        if ($filter['titel'] === '' && $filter['q'] === '') {
+    } elseif (in_array(post_str('action'), ['sammel', 'markierte'], true)) {
+        // „markierte": die angehakten Zeilen; „sammel": alle offenen Zeilen der gefilterten Auswahl, auch über die Seite hinaus
+        $markiert = post_str('action') === 'markierte' ? array_values(array_filter(array_map('intval', (array)post('markiert', [])), static fn($i) => $i > 0)) : null;
+        if ($markiert === []) {
+            flash('error', 'Bitte erst die Zeilen markieren, die zugeordnet werden sollen.');
+        } elseif ($markiert === null && $filter['titel'] === '' && $filter['q'] === '') {
+            // Nur mit Filter: sonst hinge mit einem Klick die ganze Liste an einer Buchung
             flash('error', 'Für eine Sammelbuchung bitte erst nach Titel/Objekt filtern oder suchen.');
         } elseif (!post_int('sammel_buchung')) {
             flash('error', 'Bitte die Buchung wählen, zu der die Zeilen gehören.');
         } else {
-            $erg = belegliste_sammel_zuordnen(get_int('jahr') ?: (belegliste_jahre()[0] ?? 0), ['titel' => $filter['titel'], 'q' => $filter['q']], (int)post_int('sammel_buchung'));
+            $erg = belegliste_sammel_zuordnen(get_int('jahr') ?: (belegliste_jahre()[0] ?? 0), $markiert === null ? ['titel' => $filter['titel'], 'q' => $filter['q']] : [],
+                (int)post_int('sammel_buchung'), $markiert);
             if (!$erg['buchung']) {
                 flash('error', 'Diese Buchung gibt es in dem Haushaltsjahr nicht.');
             } else {
@@ -92,8 +97,8 @@ $blatt = seiten_blaettern(count($alle), get_int('seite') ?: 1, LISTE_JE_SEITE);
 $zeilen = array_slice($alle, $blatt['offset'], $blatt['pro_seite']);
 $offene = array_values(array_filter($zeilen, static fn($z) => $z['expense_id'] === null && (int)$z['ignoriert'] === 0));
 $kandidaten = belegliste_kandidaten($offene, $jahr);
-// Sammelbuchung: nur bei offenen Zeilen und mit Filter angeboten
-$sammel = $zustand === 'offen' && $alle && ($filter['titel'] !== '' || $filter['q'] !== '');
+// Markierte Zeilen lassen sich immer zuordnen; „alle der Auswahl" nur bei offenen Zeilen und mit Filter
+$alleDerAuswahl = $zustand === 'offen' && $alle && ($filter['titel'] !== '' || $filter['q'] !== '');
 
 render('belegliste', [
     'title'      => 'Belegliste',
@@ -107,8 +112,9 @@ render('belegliste', [
     'vorwahl'    => belegliste_vorwahl($offene, $kandidaten),
     'blatt'      => $blatt,
     'hier'       => $hier,
-    'sammel'     => $sammel ? [
-        'summe'     => round(array_sum(array_map('belegliste_buchungsbetrag', $alle)), 2),
+    'sammel'     => $offene ? [
+        'alle'      => $alleDerAuswahl,
+        'summe'     => $alleDerAuswahl ? round(array_sum(array_map('belegliste_buchungsbetrag', $alle)), 2) : 0.0,
         'buchungen' => db_all('SELECT id, art, datum, bezeichnung, betrag_brutto FROM expenses WHERE jahr = ? ORDER BY datum DESC, id DESC', [$jahr]),
     ] : null,
     'errors'     => $errors,

@@ -28,6 +28,20 @@ $speicher ??= null; $php ??= null; ?>
   </div>
 <?php endif; ?>
 
+<?php if ($nginx ?? null): ?>
+  <div class="alert <?= $nginx['verwundbar'] ? 'alert--warn' : 'alert--info' ?>">
+    <strong>nginx <?= e($nginx['version']) ?>:</strong>
+    <?php if ($nginx['verwundbar']): ?>
+      <?= e($nginx['grund']) ?>
+      Das Add-on nutzt die betroffenen Funktionen nicht (kein TLS, kein HTTP/2 oder HTTP/3, kein resolver) – ein Update ist trotzdem fällig:
+      Das Add-on holt beim Bauen die aktuelle Fassung von Alpine, also die nächste Fassung einspielen oder das Add-on neu bauen und hier nachsehen.
+    <?php else: ?>
+      auf dem Stand der Sicherheitsfassungen vom 18. und 23.11.2026<?= $nginx['sicher_ab'] ? ' – mindestens ' . e($nginx['sicher_ab']) : '' ?>.
+    <?php endif; ?>
+    <span class="small muted">Gemeint ist der Webserver im Add-on. Der Webserver eines Connectors gehört zu dessen Webspace und wird hier nicht geprüft.</span>
+  </div>
+<?php endif; ?>
+
 <?php if ($zeit['versatz'] > 120): ?>
   <div class="alert alert--warn">
     <strong>Anwendung und Datenbank zeigen unterschiedliche Zeiten.</strong>

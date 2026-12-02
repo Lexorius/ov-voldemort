@@ -12,6 +12,7 @@ $ablage = vfile_storage_status();
 
 render('admin/index', [
     'php'    => php_lage(),
+    'nginx'  => nginx_lage((string)($_SERVER['SERVER_SOFTWARE'] ?? '')),
     'ablage' => $ablage,
     'speicher' => speicher_uebersicht(),
     'title' => 'Verwaltung',

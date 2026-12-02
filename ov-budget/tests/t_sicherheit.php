@@ -38,4 +38,23 @@ $check('Dockerfile und Anwendung nennen dieselben Fassungen', array_values(PHP_S
 $admin = (string)file_get_contents($app . '/views/admin/index.php');
 $check('Verwaltung: Schutzmaßnahmen nur erwähnt, solange PHP2Shell offen ist', str_contains($admin, "!\$php['php2shell'] ? ''") && str_contains($admin, '19.11.2026'));
 
+/* ---------- nginx ---------- */
+$check('nginx: Fassungen vom 18. und 23.11.2026 und neuere gelten als aktuell', nginx_verwundbar('1.30.8') === null && nginx_verwundbar('1.30.8-r3') === null && nginx_verwundbar('1.31.10') === null
+    && nginx_verwundbar('1.30.12') === null && nginx_verwundbar('1.32.0') === null && nginx_verwundbar('2.0.1') === null);
+$check('nginx: ältere Fassungen mit Zielfassung des eigenen Zweigs', str_contains((string)nginx_verwundbar('1.30.7'), 'behoben ab 1.30.8') && str_contains((string)nginx_verwundbar('1.30.7'), 'CVE-2026-132779')
+    && str_contains((string)nginx_verwundbar('1.31.9'), 'behoben ab 1.31.10') && str_contains((string)nginx_verwundbar('nginx/1.30.0'), 'nginx 1.30.0 fehlen'));
+$check('nginx: Zweige vor 1.30 bekommen keine Updates mehr', str_contains((string)nginx_verwundbar('1.28.3'), 'ohne Sicherheitsupdates') && str_contains((string)nginx_verwundbar('1.29.7'), 'ohne Sicherheitsupdates'));
+$check('nginx: unbekannte Angabe – kein Urteil', nginx_verwundbar('') === null && nginx_verwundbar('nginx') === null && nginx_verwundbar('1.30') === null);
+$check('nginx-Lage aus der Angabe des Servers', nginx_lage('nginx/1.30.8') === ['version' => '1.30.8', 'verwundbar' => false, 'grund' => null, 'sicher_ab' => '1.30.8']
+    && nginx_lage('nginx/1.30.7')['verwundbar'] === true && nginx_lage('nginx/1.30.7')['sicher_ab'] === '1.30.8' && nginx_lage('nginx/1.33.2')['sicher_ab'] === null && nginx_lage('nginx/1.33.2')['verwundbar'] === false);
+$check('nginx-Lage: ohne Fassung oder mit anderem Webserver keine Aussage', nginx_lage('nginx') === null && nginx_lage('Apache/2.4.66') === null && nginx_lage('') === null && nginx_lage('PHP 8.5.13 Development Server') === null);
+$check('Bauvorgang prüft auch die nginx-Fassung, mit denselben Zahlen wie die Anwendung', str_contains($docker, 'NGINX_SOLL=1.30.8') && str_contains($docker, 'NGINX_SOLL=1.31.10') && str_contains($docker, 'nginx -v 2>&1')
+    && str_contains($docker, 'WARNUNG: nginx $NGINX_IST') && NGINX_SICHER_AB === ['1.30' => '1.30.8', '1.31' => '1.31.10']);
+$adminSeite = (string)file_get_contents($app . '/views/admin/index.php');
+$check('Verwaltung zeigt die nginx-Lage, wenn sie bekannt ist, und sagt, dass das Add-on die betroffenen Funktionen nicht nutzt', str_contains($adminSeite, "if (\$nginx ?? null)") && str_contains($adminSeite, 'kein TLS')
+    && str_contains((string)file_get_contents($app . '/src/pages/admin/index.php'), "nginx_lage((string)(\$_SERVER['SERVER_SOFTWARE'] ?? ''))"));
+$conf = (string)file_get_contents($app . '/docker/rootfs/etc/nginx/nginx.conf');
+$check('nginx im Add-on: weiter ohne TLS, HTTP/2, HTTP/3, resolver und alias – sonst gälten die Lücken auch hier', !preg_match('/^\s*(ssl_|listen[^;]*\b(ssl|http2|quic)\b|http2\s|http3\s|resolver\s|alias\s)/m', $conf)
+    && str_contains($conf, 'include        fastcgi_params;'));
+
 echo "$ok bestanden, $fail fehlgeschlagen\n";

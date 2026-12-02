@@ -575,11 +575,19 @@ einer späteren Liste fehlt, bleibt stehen.
   Zeilen und lassen sich wieder aufnehmen.
 * **noch nichts** – die Zeile bleibt offen.
 
+**Markieren und zuordnen.** Jede offene Zeile hat links ein Markierfeld; das
+Feld in der Kopfzeile markiert alle offenen Zeilen der Seite. Unter der Liste
+steht *Markierte Zeilen einer Buchung zuordnen*: Dort stehen **alle Buchungen
+des Haushaltsjahres** zur Wahl – auch die, die bei der Zeile nicht
+vorgeschlagen werden, weil ihr Betrag anders ist. *Markierte zuordnen* hängt
+die angehakten Zeilen an die gewählte Buchung.
+
 **Sammelbuchungen.** Manche Buchungen fassen viele Belege zusammen – die
 Fahrtkosten vieler Helfer stehen hier als eine Buchung, in der Belegliste als
 eine Zeile je Helfer. Dafür die Belegliste so filtern, dass nur diese Zeilen
 übrig sind (etwa Titel/Objekt `00421609` und in der Suche die Kennung „FG
-FG"), unter *Sammelbuchung* die Buchung wählen und *Alle … Zeilen zuordnen*.
+FG"), die Buchung wählen und *Alle … Zeilen der Auswahl zuordnen* – das
+nimmt auch die Zeilen auf den weiteren Seiten mit.
 Der Betrag der Buchung muss dafür nicht zur Summe der Zeilen passen, und die
 Buchung wird nicht verändert; zugeordnet werden nur Zeilen derselben Art
 (Ausgaben an eine Ausgabe). An jeder Zeile steht danach, wie viele Zeilen an
@@ -2842,6 +2850,29 @@ weiter. Auch MariaDB kommt aus edge: Springt sie dort auf eine neue
 Hauptfassung, stellt sie das Datenverzeichnis beim ersten Start um – zurück
 auf eine ältere Fassung geht es danach nur über eine Sicherung. Vor jedem
 Update deshalb eine Sicherung anlegen (*Verwaltung → Sicherung*).
+
+### Nachtrag: nginx, Sicherheitsfassungen vom 18. und 23.11.2026
+
+Das nginx-Projekt hat am 18.11.2026 mit 1.30.7 (stabil) und 1.31.9 eine
+Reihe von Lücken geschlossen – in HTTP/2, HTTP/3, im `resolver`, bei `alias`
+mit `try_files` und in den Mail- und Stream-Modulen (u. a. CVE-2026-123007,
+CVE-2026-125283) – und am 23.11.2026 mit 1.30.8 und 1.31.10 eine weitere bei
+TLS 1.3 mit `ssl_early_data` (CVE-2026-132779).
+
+**Das Add-on war davon nicht betroffen:** Sein Webserver lauscht ohne TLS auf
+einem inneren Port hinter dem Ingress von Home Assistant und nutzt weder
+HTTP/2 oder HTTP/3 noch `resolver` oder `alias`. Geprüft wird die Fassung
+seit 2.1.99.1 trotzdem, so wie bei PHP:
+
+* Der **Bau** meldet, ob die von Alpine edge gelieferte Fassung mindestens
+  1.30.8 (bzw. 1.31.10) ist, und warnt sonst.
+* ***Verwaltung*** zeigt die laufende nginx-Fassung und ihr Urteil unter der
+  Zeile zu PHP.
+
+nginx kommt wie alles andere bei jedem Bau aus Alpine edge – ein Update des
+Add-ons holt die Fassung des Tages. Der Webserver eines **Connectors** gehört
+zu dessen Webspace und wird hier nicht geprüft; läuft dort nginx mit TLS, ist
+das die Stelle, an der diese Lücken zählen.
 
 ## Menü
 

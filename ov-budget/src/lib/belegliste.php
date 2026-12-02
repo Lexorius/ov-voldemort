@@ -527,9 +527,10 @@ function belegliste_uebernehmen(array $ziele, bool $restNeu, array $user): array
 /**
  * Sammelbuchung: alle offenen Zeilen einer Auswahl an eine Buchung hängen, die sie zusammenfasst –
  * etwa die Fahrtkosten vieler Helfer. Der Betrag muss dafür nicht passen; die Art schon: An eine
- * Ausgabe kommen nur Ausgaben. Rückgabe: ['buchung' => Zeile oder null, 'zugeordnet', 'summe', 'andere_art'].
+ * Ausgabe kommen nur Ausgaben. Mit $nurIds gilt statt der ganzen Auswahl nur, was markiert wurde.
+ * Rückgabe: ['buchung' => Zeile oder null, 'zugeordnet', 'summe', 'andere_art'].
  */
-function belegliste_sammel_zuordnen(int $jahr, array $filter, int $expenseId): array
+function belegliste_sammel_zuordnen(int $jahr, array $filter, int $expenseId, ?array $nurIds = null): array
 {
     $buchung = db_row('SELECT id, art, bezeichnung, betrag_brutto FROM expenses WHERE id = ? AND jahr = ?', [$expenseId, $jahr]);
     $erg = ['buchung' => $buchung, 'zugeordnet' => 0, 'summe' => 0.0, 'andere_art' => 0];
@@ -537,6 +538,9 @@ function belegliste_sammel_zuordnen(int $jahr, array $filter, int $expenseId): a
         return $erg;
     }
     foreach (belegliste_query($jahr, ['zustand' => 'offen'] + $filter) as $z) {
+        if ($nurIds !== null && !in_array((int)$z['id'], $nurIds, true)) {
+            continue;
+        }
         if (belegliste_art($z) !== (string)$buchung['art']) {
             $erg['andere_art']++;
             continue;
