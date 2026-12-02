@@ -319,6 +319,15 @@ $ohneFilter = render_partial('belegliste', ['zeilen' => [['buchung_bezeichnung' 
     'sammel' => ['alle' => false, 'summe' => 0.0, 'buchungen' => [['id' => 60, 'art' => 'ausgabe', 'datum' => '2026-10-17', 'bezeichnung' => 'Auszahlung Fahrtgelder', 'betrag_brutto' => '5084.25']]]] + $basis);
 $check('Ansicht ohne Filter: markieren und jeder Buchung des Jahres zuordnen geht, „alle der Auswahl" nicht', str_contains($ohneFilter, 'name="markiert[]" value="10"') && str_contains($ohneFilter, '<option value="60">')
     && str_contains($ohneFilter, 'name="action" value="markierte"') && !str_contains($ohneFilter, 'name="action" value="sammel"'));
+$check('Ansicht: markierte Zeilen lassen sich in einem Zug überspringen, ohne eine Buchung zu wählen; oben steht der Verweis dorthin', str_contains($ohneFilter, 'name="action" value="markierte_weg" formnovalidate>Markierte nicht übernehmen')
+    && strpos($ohneFilter, 'value="markierte_weg"') < strpos($ohneFilter, 'id="sammel_buchung"') && str_contains($ohneFilter, '<a href="#sammel">') && !str_contains($html, 'markierte_weg'));
+$GLOBALS['offen'] = [$z309, $z308];
+$GLOBALS['updates'] = [];
+$GLOBALS['vergeben'] = [];   // weiter oben heißt eine Variable des Hauptprogramms genauso
+$erg = belegliste_uebernehmen(array_fill_keys([10, 11, 999], 'weg'), false, current_user());
+$check('markierte nicht übernehmen: jede offene der markierten Zeilen, sonst nichts', $erg['ausgeblendet'] === 2 && $erg['neu'] === 0 && $GLOBALS['updates'] === [['belegliste_zeilen', ['ignoriert' => 1], [10]], ['belegliste_zeilen', ['ignoriert' => 1], [11]]]);
+$check('Seite: „markierte nicht übernehmen" braucht mindestens eine markierte Zeile und geht über dieselbe Prüfung wie die Einzelauswahl', str_contains($lies('src/pages/belegliste.php'), "post_str('action') === 'markierte_weg'")
+    && str_contains($lies('src/pages/belegliste.php'), "belegliste_uebernehmen(array_fill_keys(\$markiert, 'weg'), false, \$user)"));
 $js = $lies('public/assets/js/app.js');
 $check('Skript: das Feld in der Kopfzeile markiert alle Felder gleichen Namens im Formular', str_contains($js, "input[data-alle-markieren]") && str_contains($js, "feld.name === alle.getAttribute('data-alle-markieren')"));
 $check('Ansicht: an einer Sammelbuchung steht, wie viele Zeilen daran hängen und was sie zusammen ausmachen', str_contains($sammelSeite, 'Sammelbuchung: 84 Zeilen, zusammen -4.670,85') && !str_contains($html, 'Sammelbuchung:'));

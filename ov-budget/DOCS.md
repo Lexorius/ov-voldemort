@@ -580,7 +580,10 @@ Feld in der Kopfzeile markiert alle offenen Zeilen der Seite. Unter der Liste
 steht *Markierte Zeilen einer Buchung zuordnen*: Dort stehen **alle Buchungen
 des Haushaltsjahres** zur Wahl – auch die, die bei der Zeile nicht
 vorgeschlagen werden, weil ihr Betrag anders ist. *Markierte zuordnen* hängt
-die angehakten Zeilen an die gewählte Buchung.
+die angehakten Zeilen an die gewählte Buchung. *Markierte nicht übernehmen*
+überspringt sie in einem Zug, ohne dass eine Buchung gewählt wird – für alles,
+was hier nicht gebucht wird; unter *nicht übernommen* lassen sich die Zeilen
+wieder aufnehmen.
 
 **Sammelbuchungen.** Manche Buchungen fassen viele Belege zusammen – die
 Fahrtkosten vieler Helfer stehen hier als eine Buchung, in der Belegliste als

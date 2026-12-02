@@ -43,6 +43,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect_route('belegliste', ['jahr' => $erg['jahr']]);
             }
         }
+    } elseif (post_str('action') === 'markierte_weg') {
+        // Die angehakten Zeilen in einem Zug „nicht übernehmen" – sie lassen sich wieder aufnehmen
+        $markiert = array_values(array_filter(array_map('intval', (array)post('markiert', [])), static fn($i) => $i > 0));
+        if (!$markiert) {
+            flash('error', 'Bitte erst die Zeilen markieren, die nicht übernommen werden sollen.');
+        } else {
+            $erg = belegliste_uebernehmen(array_fill_keys($markiert, 'weg'), false, $user);
+            flash($erg['ausgeblendet'] > 0 ? 'success' : 'info', sprintf('%d %s nicht übernommen. Unter „nicht übernommen" %s wieder aufnehmen.',
+                $erg['ausgeblendet'], $erg['ausgeblendet'] === 1 ? 'Zeile' : 'Zeilen', $erg['ausgeblendet'] === 1 ? 'lässt sie sich' : 'lassen sie sich'));
+        }
+        redirect_route('belegliste', $hier);
     } elseif (in_array(post_str('action'), ['sammel', 'markierte'], true)) {
         // „markierte": die angehakten Zeilen; „sammel": alle offenen Zeilen der gefilterten Auswahl, auch über die Seite hinaus
         $markiert = post_str('action') === 'markierte' ? array_values(array_filter(array_map('intval', (array)post('markiert', [])), static fn($i) => $i > 0)) : null;

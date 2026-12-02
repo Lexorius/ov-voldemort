@@ -74,6 +74,9 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
   <form method="post" class="card" action="<?= e(url('belegliste', $hier + ['jahr' => $jahr])) ?>">
     <?= csrf_field() ?>
     <?php if ($blaetterer !== ''): ?><div class="seiten--oben"><?= $blaetterer ?></div><?php endif; ?>
+    <?php if ($sammel && $offenAufSeite > 0): ?>
+      <p class="small muted">Zeilen markieren und unter der Liste in einem Zug <a href="#sammel">überspringen oder einer Buchung zuordnen</a>.</p>
+    <?php endif; ?>
     <div class="tablewrap">
       <table class="data">
         <thead><tr><th><?php if ($sammel && $offenAufSeite > 0): ?><input type="checkbox" data-alle-markieren="markiert[]" aria-label="Alle offenen Zeilen dieser Seite markieren" title="Alle markieren"><?php endif; ?></th><th>Nr.</th><th>Datum</th><th>Empfänger, Angaben</th><th>Titel / Objekt</th><th class="num">Betrag</th><th>Status</th><th>Buchung</th></tr></thead>
@@ -141,17 +144,22 @@ $blaetterer = render_partial('partials/seiten', ['blatt' => $blatt, 'route' => '
     <?php endif; ?>
     <?php if ($sammel): $n = (int)$blatt['gesamt']; ?>
       <div id="sammel" style="margin-top:1.2rem">
-        <h3>Markierte Zeilen einer Buchung zuordnen</h3>
-        <p class="small">Zeilen links markieren – das Feld in der Kopfzeile markiert alle offenen dieser Seite – und die Buchung wählen, zu der sie gehören. Zur Wahl stehen alle Buchungen des Haushaltsjahres,
-          auch die, die bei der Zeile nicht vorgeschlagen werden. Der Betrag muss dafür nicht passen (Sammelbuchung, etwa die Fahrtkosten vieler Helfer); die Buchung wird nicht verändert.</p>
-        <div class="field">
-          <label for="sammel_buchung">Buchung, zu der die Zeilen gehören</label>
+        <h3>Markierte Zeilen</h3>
+        <p class="small">Zeilen links markieren – das Feld in der Kopfzeile markiert alle offenen dieser Seite. Dann entweder überspringen oder einer Buchung zuordnen.</p>
+        <div class="btnrow">
+          <button class="btn btn--sec" type="submit" name="action" value="markierte_weg" formnovalidate>Markierte nicht übernehmen</button>
+          <span class="small muted">Für Zeilen, die hier nicht gebucht werden. Sie verschwinden aus den offenen Zeilen und lassen sich unter „nicht übernommen" wieder aufnehmen.</span>
+        </div>
+        <div class="field" style="margin-top:1rem">
+          <label for="sammel_buchung">Oder zuordnen: Buchung, zu der die markierten Zeilen gehören</label>
           <select id="sammel_buchung" name="sammel_buchung">
             <option value="">– Buchung wählen –</option>
             <?php foreach ($sammel['buchungen'] as $b): ?>
               <option value="<?= (int)$b['id'] ?>"><?= e(de_date((string)$b['datum'])) ?> · <?= e(mb_strimwidth((string)$b['bezeichnung'], 0, 60, '…')) ?> · <?= e(money((float)$b['betrag_brutto'])) ?><?= $b['art'] === 'einnahme' ? ' (Einnahme)' : '' ?></option>
             <?php endforeach; ?>
           </select>
+          <small class="muted">Zur Wahl stehen alle Buchungen des Haushaltsjahres, auch die, die bei der Zeile nicht vorgeschlagen werden. Der Betrag muss dafür nicht passen
+            (Sammelbuchung, etwa die Fahrtkosten vieler Helfer); die Buchung wird nicht verändert.</small>
         </div>
         <div class="btnrow">
           <button class="btn btn--sec" type="submit" name="action" value="markierte" formnovalidate>Markierte zuordnen</button>

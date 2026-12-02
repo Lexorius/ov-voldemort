@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 2.1.99.2
+
+- **Belegliste: markierte Zeilen überspringen.** Unter der Liste steht
+  jetzt *Markierte nicht übernehmen*: Alle angehakten Zeilen verschwinden in
+  einem Zug aus den offenen – ohne dass eine Buchung gewählt werden muss.
+  Bisher ließen sich markierte Zeilen nur zuordnen; überspringen ging nur
+  Zeile für Zeile. Unter *nicht übernommen* lassen sie sich wieder
+  aufnehmen. Über der Liste verweist eine Zeile auf diesen Abschnitt.
+
 ## 2.1.99.1
 
 - **Belegliste: Zeilen markieren und zuordnen.** Jede offene Zeile hat ein
