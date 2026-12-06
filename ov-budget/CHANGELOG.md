@@ -1,5 +1,18 @@
 # Änderungsverlauf
 
+## 2.1.99.3
+
+Mit dieser Fassung gehört **Connector 1.9.1** – bitte die Dateien des
+Connectors neu hochladen (`public/.htaccess`, `public/index.php`,
+`src/connector.php`).
+
+- **Connector – Einladungsadresse auch mit /e/:** Die kurze Adresse
+  `https://i.example.de/AB23CD` gilt jetzt genauso mit dem Zusatz `/e/`:
+  `https://i.example.de/e/AB23CD` führt zur selben Einladungsseite. Für
+  Apache steckt das in `public/.htaccess`, für nginx in der Regel aus der
+  README des Connectors. So kommen Gäste auch an, wenn Einladungen einmal
+  mit dem Zusatz verschickt wurden.
+
 ## 2.1.99.2
 
 - **Belegliste: markierte Zeilen überspringen.** Unter der Liste steht

@@ -112,6 +112,10 @@ Adresse* eingetragen, dann stehen Einladungen so auf dem Papier:
 https://i.example.de/AB23CD
 ```
 
+Auch `https://i.example.de/e/AB23CD` führt zur selben Seite – falls
+Einladungen einmal mit dem Zusatz `/e/` verschickt wurden, kommen die
+Gäste trotzdem an.
+
 Der Webserver muss den Code auf `index.php` umschreiben. Für **Apache** liegt
 die Regel bereits in `public/.htaccess` (dafür `AllowOverride All` oder die
 Regel direkt in den vHost). Für **nginx**:
@@ -122,8 +126,8 @@ server {
     root /var/www/connector/public;
     index index.php;
 
-    # /AB23CD -> index.php?e=AB23CD
-    location ~ "^/([0-9A-Za-z]{4,16})/?$" {
+    # /AB23CD und /e/AB23CD -> index.php?e=AB23CD
+    location ~ "^/(?:e/)?([0-9A-Za-z]{4,16})/?$" {
         try_files $uri /index.php?e=$1;
     }
 

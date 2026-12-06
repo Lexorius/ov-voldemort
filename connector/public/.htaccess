@@ -1,4 +1,6 @@
 # Kurze Einladungsadressen: https://i.example.de/AB23CD -> index.php?e=AB23CD
+# Dasselbe mit /e/ davor: https://i.example.de/e/AB23CD – beide Schreibweisen
+# gelten, falls Einladungen einmal mit dem Zusatz verschickt wurden.
 #
 # Nur nötig, wenn Einladungen über eine kurze Adresse laufen sollen. Ohne
 # diese Regel funktioniert der lange Weg (index.php?e=AB23CD) trotzdem.
@@ -10,7 +12,7 @@
   # Vorhandene Dateien und Ordner (assets/) bleiben, wie sie sind
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^([0-9A-Za-z]{4,16})/?$ index.php?e=$1 [L,QSA]
+  RewriteRule ^(?:e/)?([0-9A-Za-z]{4,16})/?$ index.php?e=$1 [L,QSA]
 </IfModule>
 
 # Verzeichnisse nicht auflisten

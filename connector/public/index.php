@@ -6,7 +6,8 @@ declare(strict_types=1);
  *
  *   ?p=melden&fz=<Zugang>   Seite für das Handy (aus dem QR-Code)
  *   ?p=position             Meldung des Handys (POST, verschlüsselt)
- *   /<Code> oder ?e=<Code>  Einladungsseite einer Veranstaltung
+ *   /<Code>, /e/<Code>      Einladungsseite einer Veranstaltung
+ *   oder ?e=<Code>
  *   ?p=rueckmeldung         Rückmeldung auf eine Einladung (POST, verschlüsselt)
  *   ?p=koppeln              einmalige Kopplung mit OV-Multitool (POST)
  *   ?p=fahrzeuge            Liste der Zugänge setzen (POST, signiert)
@@ -37,8 +38,8 @@ declare(strict_types=1);
  *   ?p=einstellungen        Betreiber, Impressum, Datenschutz setzen (POST, signiert)
  *   sonst                   Startseite: Feld für den Einladungscode
  *
- * Die kurze Adresse (z. B. https://i.example.de/AB23CD) kommt über eine
- * Umschreibregel des Webservers hier an; siehe public/.htaccess.
+ * Die kurze Adresse (z. B. https://i.example.de/AB23CD, auch mit /e/ davor)
+ * kommt über eine Umschreibregel des Webservers hier an; siehe public/.htaccess.
  */
 require dirname(__DIR__) . '/src/connector.php';
 
@@ -69,7 +70,8 @@ if ($token === '') {
     $token = nur_text($_GET['t'] ?? '');
 }
 if ($code === '' && ($_SERVER['PATH_INFO'] ?? '') !== '') {
-    $code = trim(nur_text($_SERVER['PATH_INFO']), '/');
+    // /index.php/AB23CD und /index.php/e/AB23CD meinen dasselbe
+    $code = (string)preg_replace('#^e/#', '', trim(nur_text($_SERVER['PATH_INFO']), '/'));
 }
 // Code einer Abstimmung: ?u=…; über die kurze Adresse kommt er als ?e= an
 if ($code === '' && nur_text($_GET['u'] ?? '') !== '') {

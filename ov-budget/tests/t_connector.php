@@ -242,4 +242,18 @@ connector_position_anwenden($r['fahrzeug'], ['lat' => 0, 'lng' => 0, 'zeit' => $
 connector_position_anwenden($r['fahrzeug'], ['lat' => 51.4, 'lng' => 7.0, 'zeit' => $jetzt - 200000], $jetzt);
 $check('Unsinn wird verworfen', $GLOBALS['updates'] === []);
 
+
+/* ---------- kurze Adresse: /CODE und /e/CODE gleich ---------- */
+$htaccess = (string)file_get_contents(dirname(__DIR__, 2) . '/connector/public/.htaccess');
+preg_match('/RewriteRule (\S+) index\.php\?e=\$1/', $htaccess, $regel);
+$check('.htaccess: eine Regel für /CODE und /e/CODE', isset($regel[1]) && preg_match('#' . $regel[1] . '#', 'AB23CD', $m1) === 1 && $m1[1] === 'AB23CD'
+    && preg_match('#' . $regel[1] . '#', 'e/AB23CD/', $m2) === 1 && $m2[1] === 'AB23CD' && preg_match('#' . $regel[1] . '#', 'assets/einladung.js') === 0
+    && preg_match('#' . $regel[1] . '#', 'e/') === 0 && preg_match('#' . $regel[1] . '#', 'x/AB23CD') === 0);
+$einstieg = (string)file_get_contents(dirname(__DIR__, 2) . '/connector/public/index.php');
+$check('Einstieg nimmt /e/ auch aus PATH_INFO heraus', str_contains($einstieg, "preg_replace('#^e/#', '', trim(nur_text(\$_SERVER['PATH_INFO']), '/'))"));
+$readme = (string)file_get_contents(dirname(__DIR__, 2) . '/connector/README.md');
+preg_match('/location ~ "([^"]+)"/', $readme, $ng);
+$check('README: nginx-Regel nimmt /e/CODE ebenso', isset($ng[1]) && preg_match('#' . $ng[1] . '#', '/e/AB23CD', $n1) === 1 && $n1[1] === 'AB23CD' && preg_match('#' . $ng[1] . '#', '/AB23CD') === 1
+    && str_contains($readme, 'https://i.example.de/e/AB23CD'));
+
 echo "$ok bestanden, $fail fehlgeschlagen\n";

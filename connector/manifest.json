@@ -1,11 +1,11 @@
 {
     "programm": "OV-Multitool-Connector",
-    "version": "1.9.0",
-    "erzeugt": "2026-11-15T10:59:49+00:00",
+    "version": "1.9.1",
+    "erzeugt": "2026-12-06T14:07:05+00:00",
     "dateien": {
         "public/.htaccess": {
-            "sha256": "75726923baf2ef95ad108fafbe83b626f19802a2e500bd93799b18cc04d7efea",
-            "bytes": 595
+            "sha256": "856b0741585483dd8d0a5ce8436fb13c66392911df9dcaadbf85bb00c7a68666",
+            "bytes": 751
         },
         "public/assets/bestand.js": {
             "sha256": "d75aa1b109b23e6f3d63cb1e4d82cd04ac93e974e2365c879e8864a64b9759a8",
@@ -32,11 +32,11 @@
             "bytes": 5440
         },
         "public/index.php": {
-            "sha256": "994c80f9b2d4ca6c2ec990a75de218281ccfc56df0b9aaf0b52120fb281e9984",
-            "bytes": 22932
+            "sha256": "4d7f5cc616d0f7c485ae4f6dac818820d8a1202c58fbbad2930566c71ba41376",
+            "bytes": 23072
         },
         "src/connector.php": {
-            "sha256": "27a41ec4569087b149157e163ddd10d0afea5d96145d1a18b93bdb86b88cebea",
+            "sha256": "9529397a0046c51901f644c51190b571aace8fb82a861218f52e85cae76deb83",
             "bytes": 59740
         },
         "src/fuss.php": {
