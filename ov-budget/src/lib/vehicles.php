@@ -65,6 +65,7 @@ const FZ_JOURNAL_FELDER = [
     'standort'          => 'Standort',
     'is_active'         => 'Im Dienst',
     'katalog'           => 'Im Ausstattungskatalog',
+    'einweisung'        => 'Benötigt Einweisung',
 ];
 
 function vehicle_find(int $id): ?array
@@ -612,7 +613,7 @@ function vehicle_field_text(string $feld, mixed $wert): string
     if (str_ends_with($feld, '_id')) {
         return list_label((int)$wert, '');
     }
-    if ($feld === 'is_active' || $feld === 'katalog') {
+    if (in_array($feld, ['is_active', 'katalog', 'einweisung'], true)) {
         return $wert ? 'ja' : 'nein';
     }
     if ($feld === 'kraftstoff') {
@@ -738,6 +739,7 @@ function vehicle_save_from_post(?array $existing, array $user): array
         'notiz'             => post_str('notiz'),
         'extra'             => extra_from_post(vehicle_extra_fields()),
         'katalog'           => post_bool('katalog'),
+        'einweisung'        => post_bool('einweisung'),
         'is_active'         => post_bool('is_active'),
     ];
     $data['ausgemustert_am'] = $data['is_active'] ? null : (post_date('ausgemustert_am') ?: date('Y-m-d'));

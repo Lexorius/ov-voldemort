@@ -53,6 +53,9 @@ $fristBadges = static fn(array $liste): string => vehicle_frist_badges($liste);
       <a class="btn" href="<?= e(url('vehicle_edit')) ?>">+ Fahrzeug</a>
     <?php endif; ?>
     <a class="btn btn--sec" href="<?= e(url('vehicle_kapazitaet')) ?>">Kapazitäten</a>
+    <?php if (can('manage_vehicles')): ?>
+      <a class="btn btn--sec" href="<?= e(url('einweisungen')) ?>">Einweisungen</a>
+    <?php endif; ?>
   </div>
 </div>
 

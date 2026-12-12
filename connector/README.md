@@ -18,6 +18,9 @@ Aufgaben:
 * **Getränke** – „ist leer" oder „wird knapp". Am Lagerplatz oder Kühlschrank
   hängt ein QR-Code; die Seite listet die Getränke, ein Tipp meldet den
   Stand, wahlweise mit der Zahl der Kästen, die noch da sind.
+* **Einweisung** – Einweisung in Fahrzeuge melden. In der Fahrzeughalle hängt
+  ein QR-Code; die Seite fragt den Namen, den Einweisenden und die Fahrzeuge
+  ab. Daraus entsteht in OV-Multitool der Vordruck für die Helferakte.
 * **Newsletter** – der Abmeldelink. Jede Newsletter-Mail trägt einen Link
   hierher; ein Klick und eine Bestätigung, und OV-Multitool setzt die Adresse
   auf seine Sperrliste.
@@ -57,6 +60,11 @@ Er weiß auch **nicht, um wen es geht**:
   Gebinde – die Seite muss „Wasser · Kasten" schreiben können. Welcher
   Lagerplatz es ist, steht im Anker der Adresse; die Meldungen sind
   verschlüsselt.
+* **Einweisung:** Die Fahrzeugliste (Bezeichnung, Hersteller, Typ) liegt hier
+  nur als Geheimtext. Der Schlüssel steht im QR-Code hinter dem `#` und
+  erreicht den Server nie; erst der Browser entschlüsselt. Der Connector
+  kennt also weder die Fahrzeuge noch – die Meldungen sind verschlüsselt –
+  die Namen.
 * **Newsletter:** Vom Abmeldelink kennt der Connector nur eine Kennung, die
   OV-Multitool je Adresse errechnet hat – nie die Adresse selbst. Er merkt
   sich die Kennung, bis sie abgeholt ist.

@@ -1,5 +1,35 @@
 # Änderungsverlauf
 
+## 2.1.100.0
+
+Mit dieser Fassung gehört **Connector 1.10.0** – bitte die Dateien des
+Connectors neu hochladen (neu: `public/assets/einweisung.js`,
+`src/seite_einweisung.php`; geändert: `public/index.php`,
+`src/connector.php`, `manifest.json`).
+
+- **Neu: Einweisung in Fahrzeuge per QR-Code.** Fahrzeuge haben das Merkmal
+  *Benötigt Einweisung* (im Formular unter „Sonstiges"). Unter *Fahrzeuge →
+  Einweisungen* steht ein QR-Code für die Fahrzeughalle: Wer eingewiesen
+  wurde, scannt ihn, trägt seinen Namen und den des Einweisenden ein und hakt
+  die Fahrzeuge an – ohne Anmeldung.
+- **Vordruck für die Helferakte:** Aus jeder Meldung entsteht ein Vordruck
+  als PDF – Helfer, Einweisender, Fahrzeuge mit Hersteller und Typ, Felder
+  für Ort, Datum und beide Unterschriften. Er öffnet sich aus der Liste der
+  gemeldeten Einweisungen zum Drucken.
+- **Verschlüsselt in beide Richtungen:** Die Fahrzeugliste (Bezeichnung,
+  Hersteller, Typ) liegt beim Connector nur als Geheimtext. Der Schlüssel
+  steht im QR-Code hinter dem `#` und erreicht den Server nie – erst der
+  Browser entschlüsselt. Die Meldung kommt wie alle Meldungen verschlüsselt
+  zurück. Der Connector kennt weder die Fahrzeuge noch die Namen.
+- **Neuer Zweck am Connector:** *Fahrzeuge: Einweisung melden per QR-Code* –
+  in der Verwaltung am Connector anhaken. Meldungen werden alle fünf Minuten
+  abgeholt, auf der Seite auch sofort. *Neu erzeugen* zieht den QR-Code
+  zurück; Meldungen über den alten Code zählen dann nicht mehr.
+- **Noch nicht dabei:** der Druck direkt auf einen IPP-Drucker. Der Vordruck
+  wird vorerst aus dem Browser gedruckt.
+- Wanderung 119: `vehicles.einweisung`, `connectors.fuer_einweisung`,
+  Tabelle `einweisungen`.
+
 ## 2.1.99.3
 
 Mit dieser Fassung gehört **Connector 1.9.1** – bitte die Dateien des

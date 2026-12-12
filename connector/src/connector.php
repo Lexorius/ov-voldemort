@@ -14,6 +14,7 @@ declare(strict_types=1);
  *   Abstimmungen    – Umfragen mit einer oder mehreren Seiten, Antworten verschlüsselt
  *   Getränke        – „ist leer" oder „wird knapp" vom QR-Code am Lagerplatz
  *   Newsletter      – der Abmeldelink: wer nichts mehr bekommen will, landet auf einer Sperrliste
+ *   Einweisung      – Formular „Einweisung in Fahrzeuge" vom QR-Code in der Fahrzeughalle
  *
  * Beides nimmt er entgegen und gibt es an OV-Multitool weiter – mehr nicht.
  *
@@ -32,13 +33,16 @@ declare(strict_types=1);
  * 1c. Von den Abstimmungen kennt er die Fragen – die Seite muss sie zeigen.
  *    Die Antworten nicht: Sie kommen verschlüsselt an, liegen verschlüsselt
  *    und sind nach dem Abholen weg.
+ * 1d. Die Fahrzeuge der Einweisung kennt er nicht, obwohl das Formular sie zeigt: Die Liste liegt
+ *    hier als Geheimtext. Der Schlüssel steht im QR-Code hinter dem # und erreicht den Server nie;
+ *    erst der Browser entschlüsselt.
  * 2. Er redet nur mit einem gekoppelten OV-Multitool. Die Kopplung passiert
  *    einmalig mit einem Code, danach ist jede Anfrage signiert.
  *
  * Gespeichert wird in Dateien unterhalb von daten/ – keine Datenbank nötig.
  */
 
-const CON_VERSION = '1.9.1';
+const CON_VERSION = '1.10.0';
 
 /** Höchstalter einer signierten Anfrage in Sekunden (gegen Wiedereinspielen) */
 const CON_ZEITFENSTER = 300;
@@ -70,6 +74,10 @@ const CON_UMFRAGE_TYPEN = ['einfach', 'mehrfach', 'skala', 'janein', 'text', 'hi
 const CON_LIMIT_GETRAENKE = 60;
 /** Was eine Getränkemeldung sagen kann */
 const CON_GETRAENKE_STAND = ['leer', 'knapp', 'ok'];
+/** Einweisungen je Zugang und Stunde – nach einer Ausbildung melden viele kurz nacheinander */
+const CON_LIMIT_EINWEISUNG = 60;
+/** Größte verschlüsselte Fahrzeugliste in Byte (base64url) */
+const CON_MAX_EINWEISUNGSLISTE = 65536;
 /** Abmeldungen vom Newsletter je Anschluss und Stunde */
 const CON_LIMIT_ABMELDUNG = 20;
 
@@ -1243,6 +1251,98 @@ function con_getraenkemeldungen_abholen(int $max = 200, ?array &$behalten = null
 }
 
 /* ==================================================================== */
+/* Einweisung in Fahrzeuge: Formular vom QR-Code                         */
+/* ==================================================================== */
+
+/**
+ * Die Liste kommt komplett von OV-Multitool und ersetzt die bisherige. Je Zugang die
+ * Prüfsumme und die Fahrzeugliste als Geheimtext (base64url) – lesen kann sie nur, wer
+ * den Schlüssel aus dem QR-Code hat. Der Connector prüft Form und Größe, mehr kann er nicht.
+ */
+function con_einweisung_setzen(array $liste): int
+{
+    $neu = [];
+    foreach ($liste as $eintrag) {
+        if (!is_array($eintrag)) {
+            continue;
+        }
+        $kennung = strtolower(trim((string)($eintrag['kennung'] ?? '')));
+        $daten = (string)($eintrag['daten'] ?? '');
+        // 12 Byte Nonce + 16 Byte Prüfsumme sind schon 38 Zeichen – kürzer kann kein Geheimtext sein
+        if (preg_match('/^[a-f0-9]{64}$/', $kennung) && strlen($daten) <= CON_MAX_EINWEISUNGSLISTE && preg_match('/^[A-Za-z0-9_-]{40,}$/', $daten)) {
+            $neu[$kennung] = ['daten' => $daten];
+        }
+    }
+    con_schreiben('einweisung.json', $neu);
+    foreach (glob(con_dir('einweisungsmeldungen') . '/*') ?: [] as $ordner) {
+        if (!isset($neu[basename($ordner)])) {
+            con_ordner_leeren($ordner);
+            @rmdir($ordner);
+        }
+    }
+    return count($neu);
+}
+
+/** Zu einem Zugang die verschlüsselte Fahrzeugliste – oder null */
+function con_einweisung(string $token): ?array
+{
+    if (!con_token_gueltig($token)) {
+        return null;
+    }
+    $kennung = con_kennung($token);
+    $eintrag = con_lesen('einweisung.json')[$kennung] ?? null;
+    if (!is_array($eintrag) || (string)($eintrag['daten'] ?? '') === '') {
+        return null;
+    }
+    return ['kennung' => $kennung, 'daten' => (string)$eintrag['daten']];
+}
+
+/** Meldung einer Einweisung ablegen – verschlüsselt, der Connector liest sie nicht */
+function con_einweisungsmeldung_ablegen(string $token, string $inhalt): void
+{
+    $eintrag = con_einweisung($token);
+    if ($eintrag === null) {
+        throw new ConException('Dieser QR-Code gilt nicht (mehr).');
+    }
+    if ($inhalt === '' || strlen($inhalt) > CON_MAX_RUECKMELDUNG) {
+        throw new ConException('Die Meldung hat eine unerwartete Größe.');
+    }
+    if (!con_limit_frei('w:' . $eintrag['kennung'], CON_LIMIT_EINWEISUNG)) {
+        throw new ConException('Gerade kamen sehr viele Meldungen. Bitte später erneut.');
+    }
+    $ordner = con_dir('einweisungsmeldungen/' . $eintrag['kennung']);
+    $offen = glob($ordner . '/*.json') ?: [];
+    if (count($offen) >= CON_MAX_OFFEN) {
+        sort($offen);
+        @unlink($offen[0]);
+    }
+    file_put_contents($ordner . '/' . sprintf('%d-%s.json', time(), bin2hex(random_bytes(5))),
+        json_encode(['ts' => time(), 'daten' => $inhalt], JSON_UNESCAPED_SLASHES));
+}
+
+/** Meldungen abholen – gelöscht wird nach con_abgeholt() */
+function con_einweisungsmeldungen_abholen(int $max = 200, ?array &$behalten = null): array
+{
+    $out = [];
+    foreach (glob(con_dir('einweisungsmeldungen') . '/*') ?: [] as $ordner) {
+        $kennung = basename($ordner);
+        $dateien = glob($ordner . '/*.json') ?: [];
+        sort($dateien);
+        foreach ($dateien as $datei) {
+            if (count($out) >= $max) {
+                break 2;
+            }
+            $roh = json_decode((string)@file_get_contents($datei), true);
+            con_abgeholt($datei, $behalten);
+            if (is_array($roh) && isset($roh['daten'])) {
+                $out[] = ['zugang' => $kennung, 'ts' => (int)($roh['ts'] ?? 0), 'daten' => (string)$roh['daten']];
+            }
+        }
+    }
+    return $out;
+}
+
+/* ==================================================================== */
 /* Newsletter: Abmeldungen                                               */
 /* ==================================================================== */
 
@@ -1370,10 +1470,10 @@ function con_manifest_erzeugen(string $wurzel): array
 function con_daten_erwartet(string $name, bool $istOrdner): bool
 {
     if ($istOrdner) {
-        return in_array($name, ['meldungen', 'rueckmeldungen', 'bestandsmeldungen', 'zaehlerstaende', 'umfrageantworten', 'getraenkemeldungen', 'abmeldungen'], true);
+        return in_array($name, ['meldungen', 'rueckmeldungen', 'bestandsmeldungen', 'zaehlerstaende', 'umfrageantworten', 'getraenkemeldungen', 'abmeldungen', 'einweisungsmeldungen'], true);
     }
     if (in_array($name, ['.htaccess', 'index.html', 'kopplung.json', 'kopplungscode.txt', 'fahrzeuge.json', 'einstellungen.json',
-                         'veranstaltungen.json', 'einladungen.json', 'bestand.json', 'zaehler.json', 'umfragen.json', 'getraenke.json',
+                         'veranstaltungen.json', 'einladungen.json', 'bestand.json', 'zaehler.json', 'umfragen.json', 'getraenke.json', 'einweisung.json',
                          'nonces.json', 'limit.json', 'abholung.json', 'protokoll.log'], true)) {
         return true;
     }
@@ -1523,6 +1623,8 @@ function con_status(): array
         'abmeldungen'     => count(glob(con_dir('abmeldungen') . '/*.json') ?: []),
         'getraenke'       => count(con_lesen('getraenke.json')),
         'getraenkemeldungen' => $zaehlen('getraenkemeldungen'),
+        'einweisung'      => count(con_lesen('einweisung.json')),
+        'einweisungsmeldungen' => $zaehlen('einweisungsmeldungen'),
         'schreibbar'      => is_writable(con_dir()),
         'frei'            => (int)max(0, (float)@disk_free_space(con_dir())),
     ];

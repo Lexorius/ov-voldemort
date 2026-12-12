@@ -1,7 +1,7 @@
 {
     "programm": "OV-Multitool-Connector",
-    "version": "1.9.1",
-    "erzeugt": "2026-12-06T14:07:05+00:00",
+    "version": "1.10.0",
+    "erzeugt": "2026-12-12T23:50:06+00:00",
     "dateien": {
         "public/.htaccess": {
             "sha256": "856b0741585483dd8d0a5ce8436fb13c66392911df9dcaadbf85bb00c7a68666",
@@ -14,6 +14,10 @@
         "public/assets/einladung.js": {
             "sha256": "51d13549a01b22bc8f17f848807156f010507302dd4db7018c87614c526b11ec",
             "bytes": 6011
+        },
+        "public/assets/einweisung.js": {
+            "sha256": "f5eb6fc2b0c785252b79b03f1072a720cc2760cac4eb3c49cde882ea8057bc22",
+            "bytes": 6907
         },
         "public/assets/getraenke.js": {
             "sha256": "59fff08cc17a00d864765d6967c20b4b3407917f3a6bb656817561d2f06f312c",
@@ -32,12 +36,12 @@
             "bytes": 5440
         },
         "public/index.php": {
-            "sha256": "4d7f5cc616d0f7c485ae4f6dac818820d8a1202c58fbbad2930566c71ba41376",
-            "bytes": 23072
+            "sha256": "14a579242b545a928ba1f591188518490c74be4cfbaa15750501b2bb67298dbc",
+            "bytes": 25502
         },
         "src/connector.php": {
-            "sha256": "9529397a0046c51901f644c51190b571aace8fb82a861218f52e85cae76deb83",
-            "bytes": 59740
+            "sha256": "e0f8110e897b582d3980ff87ae1ff60e79622587fd3d7e5f38505029f10e2a47",
+            "bytes": 64217
         },
         "src/fuss.php": {
             "sha256": "e4e80039b3ad186c38d45ea76f0c837c81c712e252a71f9ceb034f6f706ded06",
@@ -54,6 +58,10 @@
         "src/seite_einladung.php": {
             "sha256": "23ddcd0bdfa80fb16ed35a55b35db156ab11d74a89ed4c2be2f9708837ac2d96",
             "bytes": 7967
+        },
+        "src/seite_einweisung.php": {
+            "sha256": "4e738c6238f95573e496a4737ecbad3d76275d35c4aff85687f14b01c58134b2",
+            "bytes": 5030
         },
         "src/seite_getraenke.php": {
             "sha256": "b0f76abd18965642c57241c9c736a066777365d4703201392da2a0a729f3e235",

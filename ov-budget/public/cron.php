@@ -143,6 +143,18 @@ $abrufe = [
             'QR: %d Meldung(en) geholt, %d übernommen%s', $res['geholt'], $res['uebernommen'],
             $res['fehler'] ? ', ' . $res['fehler'] . ' unbrauchbar' : '')]];
     },
+    'Einweisung' => static function (): array {
+        if (!einweisung_due()) {
+            return [];
+        }
+        $res = einweisung_sync();
+        if ($res['gesendet'] === 0 && $res['geholt'] === 0 && $res['fehler'] === 0) {
+            return [];
+        }
+        return [['status' => $res['fehler'] ? 'fehler' : 'ok', 'message' => sprintf(
+            'QR: %d Einweisung(en) geholt, %d übernommen%s', $res['geholt'], $res['uebernommen'],
+            $res['fehler'] ? ', ' . $res['fehler'] . ' unbrauchbar' : '')]];
+    },
     'Newsletter' => static function (): array {
         $aus = [];
         $r = newsletter_versand_abarbeiten(max(1, setting_int('newsletter_je_abruf', 50)));

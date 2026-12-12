@@ -227,6 +227,11 @@ $isNew = empty($vehicle['id']);
     </div>
     <small class="muted" style="margin-top:-.6rem">Vorerst nur ein Merkmal – der Katalog selbst folgt, sobald seine Vorlage vorliegt.</small>
     <div class="field field--check">
+      <input type="checkbox" id="einweisung" name="einweisung" value="1" <?= !empty($vehicle['einweisung']) ? 'checked' : '' ?>>
+      <label for="einweisung">Benötigt Einweisung</label>
+    </div>
+    <small class="muted" style="margin-top:-.6rem">Das Fahrzeug steht dann im Formular hinter dem QR-Code für Einweisungen – mit Bezeichnung, Hersteller und Typ, verschlüsselt über den Connector.</small>
+    <div class="field field--check">
       <input type="checkbox" id="is_active" name="is_active" value="1" <?= !empty($vehicle['is_active']) ? 'checked' : '' ?>>
       <label for="is_active">Im Dienst</label>
     </div>

@@ -42,6 +42,7 @@ const CONNECTOR_ZWECKE = [
     'umfragen'        => 'Abstimmungen: Umfragen mit verschlüsselten Antworten',
     'getraenke'       => 'Getränke: „ist leer" per QR-Code am Lagerplatz',
     'newsletter'      => 'Newsletter: Abmeldelink und Sperrliste',
+    'einweisung'      => 'Fahrzeuge: Einweisung melden per QR-Code',
 ];
 
 /**
@@ -49,7 +50,7 @@ const CONNECTOR_ZWECKE = [
  * Quittung der letzten Lieferung mit – erst dann löscht der Connector sie.
  */
 const CONNECTOR_ABHOLEN = ['abholen', 'rueckmeldungen', 'bestand_abholen', 'zaehler_abholen',
-    'umfrage_abholen', 'getraenke_abholen', 'abmeldungen_abholen'];
+    'umfrage_abholen', 'getraenke_abholen', 'abmeldungen_abholen', 'einweisung_abholen'];
 
 /* ==================================================================== */
 /* Die Connectoren                                                       */
@@ -83,6 +84,7 @@ function connector_taugt(array $c, string $zweck): bool
         'umfragen'        => 'fuer_umfragen',
         'getraenke'       => 'fuer_getraenke',
         'newsletter'      => 'fuer_newsletter',
+        'einweisung'      => 'fuer_einweisung',
         default           => 'fuer_fahrzeuge',
     };
     return (int)($c['is_active'] ?? 0) === 1
@@ -161,6 +163,7 @@ function connector_save_from_post(?array $c): array
         'fuer_umfragen'        => post_bool('fuer_umfragen') ? 1 : 0,
         'fuer_getraenke'       => post_bool('fuer_getraenke') ? 1 : 0,
         'fuer_newsletter'      => post_bool('fuer_newsletter') ? 1 : 0,
+        'fuer_einweisung'      => post_bool('fuer_einweisung') ? 1 : 0,
         'is_active'            => post_bool('is_active') ? 1 : 0,
         'notiz'                => post_str('notiz'),
     ];

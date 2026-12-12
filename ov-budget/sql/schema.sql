@@ -953,6 +953,7 @@ CREATE TABLE IF NOT EXISTS connectors (
   fuer_umfragen        TINYINT(1)   NOT NULL DEFAULT 0,
   fuer_getraenke       TINYINT(1)   NOT NULL DEFAULT 0,
   fuer_newsletter      TINYINT(1)   NOT NULL DEFAULT 0,
+  fuer_einweisung      TINYINT(1)   NOT NULL DEFAULT 0,
   is_active            TINYINT(1)   NOT NULL DEFAULT 1,
   -- unser Schluesselpaar fuer diesen Connector und sein oeffentlicher Schluessel
   pem                  TEXT         NULL,
@@ -1357,6 +1358,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
   extra             TEXT         NULL,
   -- soll spaeter im Ausstattungskatalog fuer die Fachberater stehen
   katalog           TINYINT(1)   NOT NULL DEFAULT 0,
+  -- wer dieses Fahrzeug bedient, braucht eine Einweisung; es steht dann im Formular am QR-Code
+  einweisung        TINYINT(1)   NOT NULL DEFAULT 0,
   opta              VARCHAR(60)  NOT NULL DEFAULT '',
   ric               VARCHAR(30)  NOT NULL DEFAULT '',
   divera_vehicle_id INT UNSIGNED NULL,
@@ -2511,6 +2514,20 @@ CREATE TABLE IF NOT EXISTS karten_protokoll (
   CONSTRAINT fk_kprot_karte   FOREIGN KEY (karte_id)   REFERENCES karten(id)   ON DELETE CASCADE,
   CONSTRAINT fk_kprot_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE SET NULL,
   CONSTRAINT fk_kprot_user    FOREIGN KEY (user_id)    REFERENCES users(id)    ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Einweisungen in Fahrzeuge, wie sie ueber das Formular am QR-Code gemeldet wurden. fahrzeuge haelt
+-- als JSON fest, was zum Zeitpunkt der Meldung galt (Bezeichnung, Hersteller, Typ) - der Vordruck
+-- soll auch dann noch stimmen, wenn das Fahrzeug spaeter umbenannt oder geloescht wird.
+CREATE TABLE IF NOT EXISTS einweisungen (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  helfer      VARCHAR(120) NOT NULL,
+  einweiser   VARCHAR(120) NOT NULL DEFAULT '',
+  fahrzeuge   TEXT         NOT NULL,
+  gemeldet_am DATETIME     NOT NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_einweisung_zeit (gemeldet_am)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS=1;

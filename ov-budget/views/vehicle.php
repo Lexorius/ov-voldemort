@@ -45,6 +45,7 @@ $tanken ??= ['anzahl' => 0, 'eintraege' => [], 'verbrauch' => null, 'strecke' =>
         <span class="badge badge--outline">Stein.APP<?= $vehicle['stein_sync_at'] ? ' · ' . e(de_datetime($vehicle['stein_sync_at'])) : '' ?></span>
       <?php endif; ?>
       <?php if (!empty($vehicle['katalog'])): ?><span class="badge badge--outline">Ausstattungskatalog</span><?php endif; ?>
+      <?php if (!empty($vehicle['einweisung'])): ?><span class="badge badge--outline">benötigt Einweisung</span><?php endif; ?>
       <?php if (!(int)$vehicle['is_active']): ?><span class="badge badge--muted">ausgemustert</span><?php endif; ?>
     </p>
   </div>

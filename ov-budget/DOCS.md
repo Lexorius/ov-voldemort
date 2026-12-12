@@ -2349,6 +2349,50 @@ eingeplant (Hinweis beim Speichern) – so greift die Warnung vor
 Doppelbuchungen auch für den Anhänger. Dasselbe gilt für einen Anhänger
 mit festem Zugfahrzeug.
 
+## Einweisung in Fahrzeuge per QR-Code
+
+Manche Fahrzeuge darf nur bedienen, wer eingewiesen ist. Die Einweisung wird
+auf einem Vordruck festgehalten, der unterschrieben in die Helferakte kommt.
+Damit niemand den Vordruck von Hand ausfüllen muss, meldet der Helfer die
+Einweisung selbst – über einen QR-Code in der Fahrzeughalle.
+
+**Einrichten.**
+
+1. Am Fahrzeug unter *Bearbeiten → Sonstiges* **Benötigt Einweisung**
+   anhaken. Nur diese Fahrzeuge stehen im Formular, und nur, solange sie im
+   Dienst sind.
+2. In der *Verwaltung* an einem Connector die Verwendung **Fahrzeuge:
+   Einweisung melden per QR-Code** anhaken (Connector ab 1.10.0).
+3. Unter *Fahrzeuge → Einweisungen* den **QR-Code** drucken und in der
+   Fahrzeughalle aufhängen. Es ist ein Code für alle Fahrzeuge.
+
+**Melden.** Wer den Code scannt, sieht ein Formular: *Dein Name*,
+*Eingewiesen durch* und die Fahrzeuge zum Anhaken. Eine Anmeldung gibt es
+nicht – das Formular prüft nicht, wer meldet; die Unterschriften auf dem
+Vordruck sind der Beleg.
+
+**Vordruck.** Die Meldungen holt OV-Multitool alle fünf Minuten ab, mit
+*Jetzt abholen* auch sofort. Sie stehen unter *Fahrzeuge → Einweisungen*;
+**Vordruck (PDF)** öffnet den ausgefüllten Vordruck zum Drucken: Helfer,
+Einweisender, Fahrzeuge mit Hersteller und Typ, die Erklärung und Felder für
+Ort, Datum und beide Unterschriften. Der Vordruck hält die Angaben zu den
+Fahrzeugen so fest, wie sie bei der Meldung waren – er stimmt auch dann
+noch, wenn ein Fahrzeug später umbenannt wird. Dieselbe Meldung zweimal kurz
+hintereinander (doppelt getippt) gibt nur einen Eintrag. Der Druck direkt
+auf einen Netzwerkdrucker ist noch nicht eingebaut.
+
+**Was der Connector weiß – und was nicht.** Übertragen werden Bezeichnung,
+Hersteller und Typ der Fahrzeuge, sonst nichts, und auch das nur
+**verschlüsselt**: Beim Connector liegt die Liste als Geheimtext. Der
+Schlüssel dazu steht im QR-Code hinter dem `#` – diesen Teil einer Adresse
+schickt ein Browser nie mit. Erst das Handy macht aus dem Geheimtext die
+Liste. Die Meldung wird im Browser für den Schlüssel von OV-Multitool
+verschlüsselt; der Connector kann weder die Fahrzeuge noch die Namen lesen.
+Wer den QR-Code hat, kann die Liste lesen und Einweisungen melden – mehr
+nicht. Hängt der Code einmal dort, wo er nicht hängen soll: *Neu erzeugen*
+macht einen neuen Zugang mit neuem Schlüssel; der alte Code gilt dann nicht
+mehr, und Meldungen darüber werden verworfen.
+
 ## Kapazitäten der Fahrzeuge
 
 In der Fahrzeugakte stehen unter „Bearbeiten" die **Sitzplätze** (Personen

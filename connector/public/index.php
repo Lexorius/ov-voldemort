@@ -31,6 +31,10 @@ declare(strict_types=1);
  *   ?p=getraenkemeldung     Meldung dazu (POST, verschlüsselt)
  *   ?p=getraenkeliste       Zugänge und Getränke setzen (POST, signiert)
  *   ?p=getraenke_abholen    Getränkemeldungen abholen (POST, signiert)
+ *   ?p=einweisung&t=<Zugang> Formular „Einweisung in Fahrzeuge" (QR in der Fahrzeughalle; Schlüssel der Liste hinter dem #)
+ *   ?p=einweisungsmeldung   Meldung dazu (POST, verschlüsselt)
+ *   ?p=einweisungsliste     Zugang und verschlüsselte Fahrzeugliste setzen (POST, signiert)
+ *   ?p=einweisung_abholen   Meldungen abholen (POST, signiert)
  *   ?p=abmelden&a=<Kennung> Abmeldeseite des Newsletters (GET zeigt, POST meldet ab)
  *   ?p=abmeldungen_abholen  Abmeldungen abholen (POST, signiert)
  *   ?p=zustand              Zahlen für OV-Multitool (POST, signiert)
@@ -362,6 +366,47 @@ try {
             }
             seiten_kopf(true);
             require dirname(__DIR__) . '/src/seite_getraenke.php';
+            exit;
+
+        /* ---------------- Einweisung: Meldung vom Handy ---------------- */
+        case 'einweisungsmeldung':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                fehler('Nur POST.', 405);
+            }
+            $daten = json_decode(koerper_lesen(), true);
+            if (!is_array($daten)) {
+                fehler('Kein gültiges JSON.');
+            }
+            if (!con_limit_frei('ip:' . con_anschluss(), 300)) {
+                fehler('Zu viele Meldungen von diesem Anschluss. Bitte später erneut.', 429);
+            }
+            con_einweisungsmeldung_ablegen(nur_text($daten['t'] ?? ''), nur_text($daten['daten'] ?? ''));
+            antwort(['ok' => true]);
+
+        /* ---------------- Einweisung: von OV-Multitool, signiert ---------------- */
+        case 'einweisungsliste':
+            $daten = con_pruefe_anfrage(koerper_lesen(262144),
+                (string)($_SERVER['HTTP_X_SIGNATUR'] ?? ''), 'einweisungsliste');
+            $anzahl = con_einweisung_setzen((array)($daten['einweisung'] ?? []));
+            con_notiz('einweisung.gesetzt', (string)$anzahl);
+            antwort(['ok' => true, 'einweisung' => $anzahl]);
+
+        case 'einweisung_abholen':
+            $daten = con_pruefe_anfrage(koerper_lesen(), (string)($_SERVER['HTTP_X_SIGNATUR'] ?? ''), 'einweisung_abholen');
+            con_alte_wegwerfen('einweisungsmeldungen');
+            [$liste, $quittung] = con_abholen('einweisung_abholen', $daten, 'con_einweisungsmeldungen_abholen');
+            antwort(['ok' => true, 'meldungen' => $liste] + $quittung);
+
+        /* ---------------- Einweisung: Formular vom QR-Code ---------------- */
+        case 'einweisung':
+            $eintrag = con_einweisung($token);
+            if ($eintrag === null && !con_fehlgriff()) {
+                seiten_kopf();
+                http_response_code(429);
+                exit("Zu viele Versuche von diesem Anschluss. Bitte später erneut.\n");
+            }
+            seiten_kopf(true);
+            require dirname(__DIR__) . '/src/seite_einweisung.php';
             exit;
 
         /* ---------------- Newsletter: abmelden ---------------- */

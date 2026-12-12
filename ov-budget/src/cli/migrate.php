@@ -3213,6 +3213,29 @@ SQL);
         $say('Tabelle belegliste_zeilen angelegt.');
     }
     $merken('118_belegliste');
+
+    /* ---------- 119: Einweisung in Fahrzeuge per QR-Code ---------- */
+    if (ovb_table_exists($pdo, 'vehicles') && !ovb_column_exists($pdo, 'vehicles', 'einweisung')) {
+        $pdo->exec('ALTER TABLE vehicles ADD COLUMN einweisung TINYINT(1) NOT NULL DEFAULT 0 AFTER katalog');
+        $say('Fahrzeuge bekommen das Merkmal „benötigt Einweisung".');
+    }
+    if (ovb_table_exists($pdo, 'connectors') && !ovb_column_exists($pdo, 'connectors', 'fuer_einweisung')) {
+        $pdo->exec('ALTER TABLE connectors ADD COLUMN fuer_einweisung TINYINT(1) NOT NULL DEFAULT 0 AFTER fuer_newsletter');
+    }
+    if (!ovb_table_exists($pdo, 'einweisungen')) {
+        $pdo->exec("CREATE TABLE einweisungen (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  helfer      VARCHAR(120) NOT NULL,
+  einweiser   VARCHAR(120) NOT NULL DEFAULT '',
+  fahrzeuge   TEXT         NOT NULL,
+  gemeldet_am DATETIME     NOT NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_einweisung_zeit (gemeldet_am)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $say('Tabelle einweisungen angelegt.');
+    }
+    $merken('119_einweisung');
 }
 
 /**

@@ -68,6 +68,9 @@
             if ((int)($c['fuer_newsletter'] ?? 0) === 1) {
                 $zwecke[] = 'Newsletter';
             }
+            if ((int)($c['fuer_einweisung'] ?? 0) === 1) {
+                $zwecke[] = 'Einweisung';
+            }
           ?>
           <tr>
             <td><a href="<?= e(url('admin_connector', ['id' => $c['id']])) ?>"><?= e((string)$c['name']) ?></a>

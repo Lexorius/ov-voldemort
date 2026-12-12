@@ -48,6 +48,10 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 ### Abstimmungen
 - **Umfragen** mit einer oder mehreren Seiten, hier zusammengeklickt: Auswahl,
   Ankreuzen, Ja/Nein, Skala, Freitext, Hinweistexte, Pflichtfragen
+- **Einweisung per QR-Code**: Fahrzeuge mit dem Merkmal „benötigt
+  Einweisung" stehen in einem Formular hinter einem QR-Code; aus der Meldung
+  entsteht der Vordruck für die Helferakte als PDF – die Fahrzeugliste liegt
+  beim Connector nur verschlüsselt, der Schlüssel steht im QR-Code
 - Über den Connector im Netz: **QR-Code** zum Scannen, **Link** zum
   Weitergeben, **Zeitfenster** mit Beginn und Ende
 - Antworten werden im Browser **verschlüsselt**, liegen beim Connector nur
