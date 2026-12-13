@@ -1,5 +1,15 @@
 # Änderungsverlauf
 
+## 2.1.100.2
+
+- **Fehler behoben – Einweisungen: Vordruck ließ sich nicht öffnen.** Ein
+  Klick auf *Vordruck (PDF)* endete mit „unerwarteter Fehler": Die Seite
+  bildete den Dateinamen mit `iconv`, und diese PHP-Erweiterung gibt es im
+  Add-on nicht. Der Dateiname entsteht jetzt ohne sie
+  (`Einweisung-Joerg-Mueller-2026-12-13.pdf`). Ein Test führt die Seite aus
+  und prüft, dass nirgends `iconv` ohne Rückfrage aufgerufen wird; geprüft
+  auch im Abbild des Add-ons. Am Connector ändert sich nichts.
+
 ## 2.1.100.1
 
 - **Fehler behoben – Einweisungen: QR-Code fehlte.** Unter *Fahrzeuge →

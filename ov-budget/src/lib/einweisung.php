@@ -280,6 +280,18 @@ function einweisung_delete(array $e): void
 /* ==================================================================== */
 
 /**
+ * Dateiname des Vordrucks: „Einweisung-Clara-Mueller-2026-12-13.pdf". Umlaute werden ausgeschrieben,
+ * alles andere außer Buchstaben und Ziffern wird zum Bindestrich. Ohne iconv – das gibt es im Add-on nicht.
+ * Reine Funktion.
+ */
+function einweisung_pdf_dateiname(array $e): string
+{
+    $name = str_replace(['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'], ['ae', 'oe', 'ue', 'ss', 'Ae', 'Oe', 'Ue'], (string)($e['helfer'] ?? ''));
+    $name = mb_substr(trim((string)preg_replace('/[^A-Za-z0-9]+/', '-', $name), '-'), 0, 60);
+    return 'Einweisung-' . ($name !== '' ? $name : 'Helfer') . '-' . substr((string)($e['gemeldet_am'] ?? ''), 0, 10) . '.pdf';
+}
+
+/**
  * Der Vordruck zur Dokumentation der Einweisung als PDF: wer, durch wen, in welche Fahrzeuge –
  * mit Feldern für Ort, Datum und die Unterschriften. Er gehört unterschrieben in die Helferakte.
  */

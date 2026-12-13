@@ -13,11 +13,9 @@ if (!$e) {
     exit('Einweisung nicht gefunden.');
 }
 $pdf = einweisung_pdf($e);
-$name = 'Einweisung-' . (preg_replace('/[^A-Za-z0-9]+/', '-', (string)iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string)$e['helfer'])) ?: 'Helfer')
-    . '-' . substr((string)$e['gemeldet_am'], 0, 10) . '.pdf';
 header('Content-Type: application/pdf');
 header('Content-Length: ' . strlen($pdf));
-header('Content-Disposition: ' . (get_str('laden') === '1' ? 'attachment' : 'inline') . '; filename="' . trim($name, '-') . '"');
+header('Content-Disposition: ' . (get_str('laden') === '1' ? 'attachment' : 'inline') . '; filename="' . einweisung_pdf_dateiname($e) . '"');
 header('Cache-Control: no-store');
 header('Content-Security-Policy: default-src \'none\'; object-src \'none\'');
 echo $pdf;

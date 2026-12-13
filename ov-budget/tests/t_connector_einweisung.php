@@ -36,7 +36,8 @@ function db_all(string $sql, array $p = []): array {
     if (str_contains($sql, 'FROM einweisungen')) { return $GLOBALS['saetze'] ?? []; }
     return [];
 }
-function db_row(string $sql, array $p = []): ?array { return null; }
+function db_row(string $sql, array $p = []): ?array { return str_contains($sql, 'FROM einweisungen WHERE id') ? ($GLOBALS['satz'][(int)$p[0]] ?? null) : null; }
+function require_login(): array { return current_user(); }
 function db_val(string $sql, array $p = [], mixed $d = null) {
     if (str_contains($sql, 'FROM settings WHERE skey')) { return $GLOBALS['merker'][$p[0]] ?? $d; }
     if (str_contains($sql, 'FROM einweisungen WHERE helfer')) { $GLOBALS['doppeltfrage'] = [$sql, $p]; return $GLOBALS['schon_da'] ?? $d; }
@@ -215,6 +216,31 @@ $check('Vordruck nennt Helfer, Einweisenden, Fahrzeuge, Ortsverband und hat die 
     && str_contains($klar, '13.12.2026 18:30'));
 $check('Fahrzeugtext: mit Hersteller und Typ, sonst nur die Bezeichnung; kaputte Liste gibt nichts', einweisung_fahrzeug_text($fahrzeuge[0]) === 'GKW 1 – MAN TGM 18.290' && einweisung_fahrzeug_text($fahrzeuge[1]) === 'Radlader <Öl>'
     && einweisung_fahrzeuge_von(['fahrzeuge' => 'kein json']) === [] && einweisung_fahrzeuge_von(['fahrzeuge' => '["x", {"name": "A"}]']) === [['name' => 'A']]);
+
+$check('Dateiname des Vordrucks: Umlaute ausgeschrieben, sonst nur Buchstaben, Ziffern und Bindestriche', einweisung_pdf_dateiname(['helfer' => 'Jörg Müßig-Çelik ', 'gemeldet_am' => '2026-12-13 18:30:00']) === 'Einweisung-Joerg-Muessig-elik-2026-12-13.pdf'
+    && einweisung_pdf_dateiname(['helfer' => '"; rm -rf /', 'gemeldet_am' => '2026-12-13 18:30:00']) === 'Einweisung-rm-rf-2026-12-13.pdf'
+    && einweisung_pdf_dateiname(['helfer' => '…', 'gemeldet_am' => '2026-12-13']) === 'Einweisung-Helfer-2026-12-13.pdf');
+
+/* ---------- Die Seite des Vordrucks wirklich ausführen ---------- */
+$GLOBALS['satz'] = [41 => ['helfer' => 'Jörg Müßig'] + $e];
+$_GET = ['p' => 'einweisung_pdf', 'id' => '41'];
+$gemerkt = $e;   // die Seite läuft im selben Geltungsbereich und setzt $e selbst
+ob_start();
+require $app . '/src/pages/einweisung_pdf.php';
+$ausgabe = (string)ob_get_clean();
+$e = $gemerkt;
+$check('Seite des Vordrucks läuft durch und liefert das PDF', str_starts_with($ausgabe, '%PDF-') && str_contains($ausgabe, '%%EOF') && strlen($ausgabe) > 1500);
+// iconv gibt es im Add-on nicht (nur mbstring) – ein ungeschützter Aufruf läuft auf dem Entwicklungsrechner und bricht im Add-on ab
+$ungeschuetzt = [];
+foreach (array_merge(glob($app . '/src/lib/*.php') ?: [], glob($app . '/src/pages/*.php') ?: [], glob($app . '/src/pages/admin/*.php') ?: [], glob($app . '/views/*.php') ?: [], glob($app . '/views/*/*.php') ?: [], glob($app . '/public/*.php') ?: []) as $datei) {
+    foreach (file($datei) ?: [] as $nr => $zeile) {
+        if (preg_match('/(?<![a-z_>$])iconv(_[a-z_]+)?\(/', $zeile) && !str_contains($zeile, "function_exists('iconv')") && !preg_match('#^\s*(//|\*|/\*)#', $zeile)) {
+            $vorher = implode('', array_slice(file($datei) ?: [], max(0, $nr - 3), 3));
+            if (!str_contains($vorher, "function_exists('iconv')")) { $ungeschuetzt[] = basename($datei) . ':' . ($nr + 1); }
+        }
+    }
+}
+$check('kein Aufruf von iconv ohne Prüfung, ob es die Erweiterung gibt' . ($ungeschuetzt ? ': ' . implode(', ', $ungeschuetzt) : ''), $ungeschuetzt === []);
 
 /* ---------- Ansichten ---------- */
 $seite = render_partial('einweisungen', ['connector' => $con, 'fahrzeuge' => $fahrzeuge, 'qrAdresse' => $adresse, 'einweisungen' => [$e]]);
