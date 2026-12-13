@@ -974,3 +974,105 @@ function order_set_status(array $order, int $statusId, string $bemerkung, array 
     audit('auftrag.status', 'vehicle_order', (int)$order['id'], $status['label']);
     return null;
 }
+
+/* ==================================================================== */
+/* Mehrere Fahrzeuge auf einmal (Sammelaktionen der Fahrzeugliste)      */
+/* ==================================================================== */
+
+/** Ja/Nein-Merkmale, die sich für mehrere Fahrzeuge auf einmal setzen lassen */
+const FZ_SAMMEL_MERKMALE = ['katalog', 'einweisung'];
+/** Filter der Fahrzeugliste, die nach einer Sammelaktion erhalten bleiben */
+const FZ_LISTEN_FILTER = ['q', 'status_id', 'typ_id', 'fachgruppe_id', 'alle', 'favoriten'];
+
+/**
+ * Ein Ja/Nein-Merkmal an mehreren Fahrzeugen setzen. Geschrieben wird nur, wo sich etwas ändert –
+ * dann mit Eintrag im Journal, wie beim Speichern der Akte. Rückgabe: Zahl der geänderten Fahrzeuge.
+ */
+function vehicle_merkmal_setzen(array $ids, string $feld, bool $an, array $user): int
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($i) => $i > 0)));
+    if (!$ids || !in_array($feld, FZ_SAMMEL_MERKMALE, true)) {
+        return 0;
+    }
+    $wert = $an ? 1 : 0;
+    $n = 0;
+    foreach (db_all("SELECT id, bezeichnung, $feld FROM vehicles WHERE id IN (" . implode(',', $ids) . ')') as $v) {
+        if ((int)$v[$feld] === $wert) {
+            continue;
+        }
+        db_update('vehicles', [$feld => $wert], 'id = ?', [(int)$v['id']]);
+        journal_changes((int)$v['id'], $v, [$feld => $wert], $user);
+        $n++;
+    }
+    if ($n > 0) {
+        audit('fahrzeug.merkmal', 'vehicle', null, sprintf('%s %s bei %d Fahrzeug(en)', FZ_JOURNAL_FELDER[$feld] ?? $feld, $an ? 'gesetzt' : 'entfernt', $n));
+    }
+    return $n;
+}
+
+/**
+ * Fahrzeuge zusätzlich in eine Veranstaltung ('veranstaltung') oder einen Termin ('termin') einplanen.
+ * Was dort schon eingeplant ist, bleibt; wer ein Boot einplant, plant den Anhänger mit – wie im Formular.
+ * Rückgabe: ['neu' => neu eingeplante Nummern, 'traeger' => [['bezeichnung', 'wegen'], …]]
+ */
+function vehicle_einplanen(array $ids, string $ziel, int $zielId): array
+{
+    [$alle, $traeger] = vehicle_mit_traegern($ids);
+    $bisher = array_map('intval', array_column($ziel === 'termin' ? kalender_fahrzeuge($zielId) : event_fahrzeuge($zielId), 'id'));
+    $neu = array_values(array_diff(array_map('intval', $alle), $bisher));
+    if ($neu) {
+        $ziel === 'termin' ? kalender_fahrzeuge_setzen($zielId, array_merge($bisher, $neu)) : event_fahrzeuge_setzen($zielId, array_merge($bisher, $neu));
+        audit('fahrzeug.eingeplant', $ziel === 'termin' ? 'calendar' : 'event', $zielId, count($neu) . ' Fahrzeug(e) aus der Fahrzeugliste');
+    }
+    return ['neu' => $neu, 'traeger' => $traeger];
+}
+
+/**
+ * Die Sammelaktion aus der Fahrzeugliste ausführen: fz[] sind die markierten Fahrzeuge, „was" die Aktion.
+ * Jede Aktion prüft ihr eigenes Recht. Rückgabe: Meldungen [[Art, Text], …] für die Anzeige.
+ */
+function vehicle_sammel_aus_post(array $user): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array)post('fz', [])), static fn($i) => $i > 0)));
+    // nur, was es wirklich gibt – die Nummern kommen aus dem Formular
+    $ids = $ids ? array_map('intval', array_column(db_all('SELECT id FROM vehicles WHERE id IN (' . implode(',', $ids) . ') ORDER BY id'), 'id')) : [];
+    if (!$ids) {
+        return [['error', 'Bitte erst Fahrzeuge in der Liste markieren.']];
+    }
+    $was = post_str('was');
+    if (in_array($was, ['katalog_an', 'katalog_aus', 'einweisung_an', 'einweisung_aus'], true)) {
+        if (!can('manage_vehicles')) {
+            return [['error', 'Dafür fehlen dir die Rechte.']];
+        }
+        [$feld, $schalter] = explode('_', $was);
+        $n = vehicle_merkmal_setzen($ids, $feld, $schalter === 'an', $user);
+        $text = ['katalog_an' => 'in den Ausstattungskatalog aufgenommen', 'katalog_aus' => 'aus dem Ausstattungskatalog genommen',
+                 'einweisung_an' => 'als „benötigt Einweisung" markiert', 'einweisung_aus' => 'ohne „benötigt Einweisung"'][$was];
+        return [$n > 0 ? ['success', sprintf('%d %s %s.', $n, $n === 1 ? 'Fahrzeug' : 'Fahrzeuge', $text)]
+                       : ['info', 'Bei den markierten Fahrzeugen war das schon so – nichts geändert.']];
+    }
+    if ($was === 'veranstaltung' || $was === 'termin') {
+        $ziel = $was === 'termin' ? kalender_find((int)post_int('termin_id')) : event_find(post_int('event_id'));
+        $darf = $ziel && ($was === 'termin' ? kalender_darf_bearbeiten($ziel, $user) : can('manage_events'));
+        if (!$ziel || !$darf) {
+            return [['error', $was === 'termin' ? 'Bitte einen Termin wählen, den du bearbeiten darfst.' : 'Bitte eine Veranstaltung wählen.']];
+        }
+        $res = vehicle_einplanen($ids, $was, (int)$ziel['id']);
+        $wo = ($was === 'termin' ? 'den Termin' : 'die Veranstaltung') . ' „' . (string)$ziel['titel'] . '"';
+        if (!$res['neu']) {
+            return [['info', 'Die markierten Fahrzeuge sind für ' . $wo . ' schon eingeplant.']];
+        }
+        $meldungen = [['success', sprintf('%d %s für %s eingeplant.', count($res['neu']), count($res['neu']) === 1 ? 'Fahrzeug' : 'Fahrzeuge', $wo)]];
+        foreach ($res['traeger'] as $te) {
+            $meldungen[] = ['info', sprintf('%s mit eingeplant – trägt %s.', $te['bezeichnung'], $te['wegen'])];
+        }
+        // Doppelbuchung? Warnen, aber einplanen – wie im Formular
+        $konflikte = kalender_fahrzeug_konflikte($res['neu'], (string)$ziel['beginn'], (string)(($ziel['ende'] ?? null) ?: $ziel['beginn']),
+            $was === 'termin' ? (int)$ziel['id'] : 0, $was === 'termin' ? 0 : (int)$ziel['id']);
+        if ($konflikte) {
+            $meldungen[] = ['warn', kalender_konflikt_text($konflikte, db_all('SELECT id, bezeichnung FROM vehicles'))];
+        }
+        return $meldungen;
+    }
+    return [['error', 'Bitte wählen, was mit den markierten Fahrzeugen geschehen soll.']];
+}

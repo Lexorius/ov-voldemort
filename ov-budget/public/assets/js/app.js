@@ -235,8 +235,9 @@
   /* Listen mit Markierfeldern: das Feld in der Kopfzeile markiert alle Zeilen der Seite (data-alle-markieren = Name der Felder) */
   document.querySelectorAll('input[data-alle-markieren]').forEach(function (alle) {
     alle.addEventListener('change', function () {
-      alle.form.querySelectorAll('input[type="checkbox"]').forEach(function (feld) {
-        if (feld.name === alle.getAttribute('data-alle-markieren')) { feld.checked = alle.checked; }
+      // form.elements statt querySelectorAll: so zählen auch Felder, die außerhalb stehen und per form="…" dazugehören
+      Array.prototype.forEach.call(alle.form.elements, function (feld) {
+        if (feld.type === 'checkbox' && feld.name === alle.getAttribute('data-alle-markieren')) { feld.checked = alle.checked; }
       });
     });
   });

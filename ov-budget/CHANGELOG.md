@@ -1,5 +1,26 @@
 # Änderungsverlauf
 
+## 2.1.102.0
+
+- **Fahrzeuge: mehrere auf einmal bearbeiten.** Über der Fahrzeugliste steht
+  der Abschnitt *Mehrere Fahrzeuge auf einmal bearbeiten* – zugeklappt, bis
+  man ihn braucht. Aufgeklappt bekommt jedes Fahrzeug der Liste ein
+  Kästchen, dazu *Alle … der Liste markieren*. Für die markierten Fahrzeuge
+  gibt es vier Aktionen:
+  - in den **Ausstattungskatalog** für die Fachberater aufnehmen oder
+    herausnehmen,
+  - **Benötigt Einweisung** setzen oder entfernen,
+  - für eine kommende **Veranstaltung** einplanen,
+  - für einen **Termin** der nächsten zwölf Monate einplanen.
+- Beim Einplanen bleibt, was schon eingeplant ist. Ein Anhänger oder
+  Trägerfahrzeug kommt von selbst mit; bei einer Doppelbuchung gibt es einen
+  Hinweis, eingeplant wird trotzdem – genau wie im Formular des Termins.
+  Merkmale stehen je Fahrzeug im Journal, geschrieben wird nur, wo sich
+  etwas ändert.
+- Zur Wahl stehen nur Veranstaltungen und Termine, die man bearbeiten darf.
+  Nach einer Aktion bleiben Filter und Abschnitt, wie sie waren. Für die
+  Listenansicht; in der Kachelansicht gibt es den Abschnitt nicht.
+
 ## 2.1.101.3
 
 - **README nachgezogen:** Die drei README-Dateien beschreiben jetzt auch

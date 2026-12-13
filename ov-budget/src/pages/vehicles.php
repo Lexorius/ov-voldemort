@@ -66,4 +66,9 @@ render('vehicles', [
     'auftraege'  => order_query(['offen' => 1, 'limit' => 10]),
     'steinAktiv' => stein_enabled(),
     'steinStand' => stein_last_sync(),
+    // Sammelaktionen: nur, wer Fahrzeuge pflegt; Veranstaltungen und Termine, die diese Person bearbeiten darf
+    'sammelDarf'    => can('manage_vehicles'),
+    'sammelEvents'  => can('manage_vehicles') && can('manage_events') ? array_slice(event_query(['zeit' => 'kommend', 'sort' => 'alt']), 0, 60) : [],
+    'sammelTermine' => can('manage_vehicles') ? array_slice(array_values(array_filter(
+        kalender_termine(date('Y-m-d'), date('Y-m-d', time() + 365 * 86400), $user), static fn($t) => kalender_darf_bearbeiten($t, $user))), 0, 100) : [],
 ]);

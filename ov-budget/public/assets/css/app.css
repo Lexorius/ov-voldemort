@@ -393,6 +393,9 @@ body:has(.mainnav:not(.hat-js) .mainnav__panel:not([hidden])) { padding-bottom: 
 
 .item-mit-stern { display: flex; align-items: flex-start; gap: .3rem; }
 .item-mit-stern > .item { flex: 1; min-width: 0; }
+/* Markierfelder der Fahrzeugliste: nur da, solange „Mehrere Fahrzeuge auf einmal bearbeiten" aufgeklappt ist */
+.fz-wahl { width: 1.25rem; height: 1.25rem; margin: .45rem .1rem 0 0; flex: none; }
+details.fz-sammel:not([open]) ~ section .fz-wahl { display: none; }
 .stern { border: 0; background: none; cursor: pointer; padding: .35rem .25rem; line-height: 1;
   font-size: 1.15rem; color: var(--muted); min-height: 38px; }
 .stern--an { color: #eab308; }

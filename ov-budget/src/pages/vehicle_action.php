@@ -10,6 +10,15 @@ $zurueck = url('vehicles');
 
 switch (post_str('action')) {
 
+    case 'sammel':
+        // Mehrere Fahrzeuge aus der Liste auf einmal; die Rechte prüft jede Aktion selbst
+        foreach (vehicle_sammel_aus_post($user) as [$art, $text]) {
+            flash($art, $text);
+        }
+        // zurück in dieselbe gefilterte Liste, den Abschnitt wieder aufgeklappt
+        $zurueck = url('vehicles', array_filter(array_intersect_key($_GET, array_flip(FZ_LISTEN_FILTER)), static fn($w) => is_string($w) && $w !== '') + ['sammel' => 1]);
+        break;
+
     case 'qr_neu':
     case 'qr_weg':
         // Zugang für den QR-Code erzeugen oder zurückziehen

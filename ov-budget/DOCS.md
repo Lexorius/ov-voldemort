@@ -2423,6 +2423,32 @@ nicht. Hängt der Code einmal dort, wo er nicht hängen soll: *Neu erzeugen*
 macht einen neuen Zugang mit neuem Schlüssel; der alte Code gilt dann nicht
 mehr, und Meldungen darüber werden verworfen.
 
+## Mehrere Fahrzeuge auf einmal bearbeiten
+
+Über der Fahrzeugliste steht – für alle, die Fahrzeuge pflegen – der
+Abschnitt **Mehrere Fahrzeuge auf einmal bearbeiten**. Er ist zugeklappt, bis
+man ihn braucht; aufgeklappt bekommt jedes Fahrzeug der Liste ein Kästchen,
+und *Alle … der Liste markieren* hakt alle an, die gerade zu sehen sind. Wer
+vorher filtert (Art, Fachgruppe, Suche), markiert so genau diese.
+
+Für die markierten Fahrzeuge gibt es vier Aktionen:
+
+* **Ausstattungskatalog für die Fachberater** – aufnehmen oder herausnehmen.
+* **Einweisung** – *Benötigt Einweisung* setzen oder entfernen; die
+  Fahrzeuge stehen dann im Formular hinter dem QR-Code (siehe oben).
+* **Einer Veranstaltung zuordnen** – eine kommende Veranstaltung wählen, die
+  Fahrzeuge werden dort eingeplant.
+* **Einem Termin zuordnen** – ein Termin der nächsten zwölf Monate.
+
+Beim Einplanen gelten dieselben Regeln wie im Formular der Veranstaltung oder
+des Termins: Was schon eingeplant ist, bleibt; wer ein Boot einplant, plant
+den Anhänger mit; steckt ein Fahrzeug zur selben Zeit schon woanders, gibt es
+einen Hinweis auf die Doppelbuchung – eingeplant wird trotzdem. Zur Wahl
+stehen nur Veranstaltungen und Termine, die man selbst bearbeiten darf.
+Merkmale stehen danach je Fahrzeug im Journal; wo sich nichts ändert, wird
+nichts geschrieben. Den Abschnitt gibt es in der Listenansicht, nicht bei den
+Kacheln.
+
 ## Kapazitäten der Fahrzeuge
 
 In der Fahrzeugakte stehen unter „Bearbeiten" die **Sitzplätze** (Personen

@@ -122,6 +122,69 @@ $fristBadges = static fn(array $liste): string => vehicle_frist_badges($liste);
   <input type="hidden" name="ansicht" value="<?= e($ansicht) ?>">
 </form>
 
+<?php if (($sammelDarf ?? false) && $fahrzeuge && $ansicht !== 'kacheln'):
+    $listenFilter = array_filter(array_intersect_key($_GET, array_flip(FZ_LISTEN_FILTER)), static fn($w) => is_string($w) && $w !== ''); ?>
+<details class="card card--tight fz-sammel" id="sammel"<?= get_str('sammel') === '1' ? ' open' : '' ?>>
+  <summary>Mehrere Fahrzeuge auf einmal bearbeiten</summary>
+  <form method="post" id="fz-sammel" class="form" action="<?= e(url('vehicle_action', $listenFilter)) ?>">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="sammel">
+    <p class="small muted">Fahrzeuge unten in der Liste anhaken, dann hier wählen, was mit ihnen geschehen soll. Zugeklappt verschwinden die Kästchen wieder.</p>
+    <div class="field field--check">
+      <input type="checkbox" id="fz_alle" data-alle-markieren="fz[]">
+      <label for="fz_alle">Alle <?= count($fahrzeuge) ?> der Liste markieren</label>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <strong class="small">Ausstattungskatalog für die Fachberater</strong>
+        <div class="btnrow">
+          <button class="btn btn--sec btn--sm" type="submit" name="was" value="katalog_an">Aufnehmen</button>
+          <button class="btn btn--sec btn--sm" type="submit" name="was" value="katalog_aus">Herausnehmen</button>
+        </div>
+      </div>
+      <div class="field">
+        <strong class="small">Einweisung</strong>
+        <div class="btnrow">
+          <button class="btn btn--sec btn--sm" type="submit" name="was" value="einweisung_an">Benötigt Einweisung</button>
+          <button class="btn btn--sec btn--sm" type="submit" name="was" value="einweisung_aus">Keine Einweisung nötig</button>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="sammel_event">Einer Veranstaltung zuordnen</label>
+        <?php if ($sammelEvents ?? []): ?>
+          <select id="sammel_event" name="event_id">
+            <option value="">– Veranstaltung wählen –</option>
+            <?php foreach ($sammelEvents as $ev): ?>
+              <option value="<?= (int)$ev['id'] ?>"><?= e(de_date(substr((string)$ev['beginn'], 0, 10))) ?> · <?= e(mb_strimwidth((string)$ev['titel'], 0, 60, '…')) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <div class="btnrow"><button class="btn btn--sec btn--sm" type="submit" name="was" value="veranstaltung">Für die Veranstaltung einplanen</button></div>
+        <?php else: ?>
+          <small class="muted">Keine kommende Veranstaltung, die du bearbeiten darfst.</small>
+        <?php endif; ?>
+      </div>
+      <div class="field">
+        <label for="sammel_termin">Einem Termin zuordnen</label>
+        <?php if ($sammelTermine ?? []): ?>
+          <select id="sammel_termin" name="termin_id">
+            <option value="">– Termin wählen –</option>
+            <?php foreach ($sammelTermine as $te): ?>
+              <option value="<?= (int)$te['id'] ?>"><?= e(de_date(substr((string)$te['beginn'], 0, 10))) ?> · <?= e(mb_strimwidth((string)$te['titel'], 0, 60, '…')) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <div class="btnrow"><button class="btn btn--sec btn--sm" type="submit" name="was" value="termin">Für den Termin einplanen</button></div>
+        <?php else: ?>
+          <small class="muted">Kein Termin in den nächsten zwölf Monaten, den du bearbeiten darfst.</small>
+        <?php endif; ?>
+      </div>
+    </div>
+    <small class="muted">Was schon eingeplant ist, bleibt. Ein Anhänger oder Trägerfahrzeug kommt von selbst mit; bei einer Doppelbuchung gibt es einen Hinweis, eingeplant wird trotzdem – wie im Formular des Termins.</small>
+  </form>
+</details>
+<?php endif; ?>
+
 <section class="card">
   <div class="card__head">
     <h2>Fahrzeuge</h2>
@@ -152,6 +215,7 @@ $fristBadges = static fn(array $liste): string => vehicle_frist_badges($liste);
     <div class="itemlist">
       <?php foreach ($fahrzeuge as $v): ?>
         <div class="item-mit-stern">
+        <?php if ($sammelDarf ?? false): ?><input type="checkbox" class="fz-wahl" form="fz-sammel" name="fz[]" value="<?= (int)$v['id'] ?>" aria-label="<?= e((string)$v['bezeichnung']) ?> markieren"><?php endif; ?>
         <?= $stern($v) ?>
         <a class="item<?= (int)$v['is_active'] ? '' : ' item--done' ?>" href="<?= e(url('vehicle', ['id' => $v['id']])) ?>"
            style="border-left-color:<?= e($v['status_color'] ?: '#94a3b8') ?>">

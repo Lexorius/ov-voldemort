@@ -361,6 +361,9 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - **Sortierbare Liste und Kachelansicht** mit Stempeln „Nicht einsatzbereit",
   „In Wartung", „Bedingt einsatzbereit" und „Im Einsatz" (auch aus dem
   Divera-Funkstatus), Favoriten je Person
+- **Mehrere Fahrzeuge auf einmal**: in der Liste anhaken und in den
+  Ausstattungskatalog aufnehmen, „benötigt Einweisung" setzen oder für eine
+  Veranstaltung oder einen Termin einplanen – zum Aufklappen
 - **Wünsche je Fahrzeug**: Ersatzteile und Ausstattung hängen an der Akte
 - **Karte in der Fahrzeugakte** (OpenStreetMap) mit der letzten Position
 - **„Jetzt Position setzen"** am Handy: Standort des Geräts übernehmen

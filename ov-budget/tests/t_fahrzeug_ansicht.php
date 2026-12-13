@@ -116,4 +116,24 @@ $html = render_partial('vehicles', $daten + ['ansicht' => 'kacheln']);
 $check('einsatzbereit bleibt ohne Stempel', !str_contains($html, 'class="stempel'));
 
 
+/* ---------- Mehrere Fahrzeuge auf einmal ---------- */
+$check('ohne Pflegerecht: kein Abschnitt, keine Markierfelder', !str_contains($html, 'id="sammel"') && !str_contains(render_partial('vehicles', $daten + ['ansicht' => 'liste']), 'name="fz[]"'));
+$sammel = $daten + ['ansicht' => 'liste', 'sammelDarf' => true, 'sammelEvents' => [['id' => 31, 'titel' => 'Tag der <offenen> Tür', 'beginn' => '2027-05-08 10:00:00']],
+    'sammelTermine' => [['id' => 55, 'titel' => 'Ausbildung Wasser', 'beginn' => '2027-06-12 08:00:00']]];
+$_GET = ['p' => 'vehicles', 'q' => 'GKW', 'typ_id' => '3', 'fremd' => 'x', 'sort' => 'name'];
+$html = render_partial('vehicles', $sammel);
+$check('Abschnitt zum Aufklappen, von Haus aus zu', (bool)preg_match('/<details class="card card--tight fz-sammel" id="sammel">\s*<summary>Mehrere Fahrzeuge auf einmal bearbeiten/', $html));
+$check('je Fahrzeug ein Markierfeld, dem Formular zugeordnet (der Stern hat sein eigenes Formular)', str_contains($html, '<input type="checkbox" class="fz-wahl" form="fz-sammel" name="fz[]" value="4" aria-label="GKW 1 markieren">')
+    && str_contains($html, '<form method="post" id="fz-sammel"') && str_contains($html, 'data-alle-markieren="fz[]"') && str_contains($html, 'name="action" value="sammel"'));
+$check('vier Aktionen: Katalog, Einweisung, Veranstaltung, Termin', substr_count($html, 'name="was"') === 6 && str_contains($html, 'value="katalog_an"') && str_contains($html, 'value="katalog_aus"')
+    && str_contains($html, 'value="einweisung_an"') && str_contains($html, 'value="einweisung_aus"') && str_contains($html, 'value="veranstaltung"') && str_contains($html, 'value="termin"'));
+$check('Veranstaltungen und Termine zur Wahl, maskiert, mit Datum', str_contains($html, '<option value="31">08.05.2027 · Tag der &lt;offenen&gt; Tür</option>') && str_contains($html, '<option value="55">12.06.2027 · Ausbildung Wasser</option>'));
+$check('die Filter der Liste gehen mit, Fremdes nicht', (bool)preg_match('/id="fz-sammel" class="form" action="[^"]*p=vehicle_action[^"]*q=GKW[^"]*typ_id=3/', $html)
+    && !preg_match('/id="fz-sammel" class="form" action="[^"]*(fremd|sort)=/', $html));
+$_GET = ['p' => 'vehicles', 'sammel' => '1'];
+$check('nach einer Aktion bleibt der Abschnitt offen', str_contains(render_partial('vehicles', $sammel), 'id="sammel" open>'));
+$check('ohne Veranstaltung und Termin: Hinweis statt leerer Auswahl', substr_count(render_partial('vehicles', ['sammelEvents' => [], 'sammelTermine' => []] + $sammel), 'name="was"') === 4);
+$check('in der Kachelansicht kein Abschnitt', !str_contains(render_partial('vehicles', ['ansicht' => 'kacheln'] + $sammel), 'id="sammel"'));
+$_GET = ['p' => 'vehicles', 'sort' => 'name'];
+
 echo "$ok bestanden, $fail fehlgeschlagen\n";
