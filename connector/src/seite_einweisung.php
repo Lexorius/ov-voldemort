@@ -9,6 +9,10 @@
  * also im QR-Code, und wird vom Browser nie mitgeschickt – erst der Browser
  * macht aus dem Geheimtext die Liste. Die Meldung geht verschlüsselt zurück.
  *
+ * Nach dem Melden lässt sich das Formular neu starten – für die Nächste oder den Nächsten am
+ * selben Gerät. Der Name des Ausbilders bleibt dabei stehen; der Browser merkt ihn sich
+ * (nur auf diesem Gerät, der Server erfährt davon nichts).
+ *
  * @var ?array $eintrag  ['kennung' => …, 'daten' => Geheimtext] oder null
  * @var string $token
  */
@@ -48,6 +52,8 @@ $h = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES);
   button { display: block; width: 100%; padding: .9rem 1rem; margin: 1rem 0 0; font: inherit; font-weight: 600;
            color: #fff; background: var(--akzent); border: 0; border-radius: 10px; cursor: pointer; min-height: 52px; }
   button[disabled] { opacity: .6; }
+  button.zweit { color: var(--akzent); background: #fff; border: 1px solid var(--akzent); }
+  button[hidden] { display: none; }
   .meldung { margin-top: .8rem; padding: .7rem .9rem; border-radius: 10px; background: #eef2ff; font-size: .95rem; }
   .meldung.gut { background: #f0fdf4; color: #14532d; }
   .meldung.schlecht { background: #fef2f2; color: #7f1d1d; }
@@ -77,15 +83,17 @@ $h = static fn(string $t): string => htmlspecialchars($t, ENT_QUOTES);
     <form id="formular" novalidate hidden>
       <label class="feld" for="helfer">Dein Name</label>
       <input type="text" id="helfer" maxlength="120" autocomplete="name" placeholder="Vorname Nachname" required>
-      <label class="feld" for="einweiser">Eingewiesen durch</label>
+      <label class="feld" for="einweiser">Eingewiesen durch <span class="klein">(Ausbilder – wird auf diesem Gerät gemerkt)</span></label>
       <input type="text" id="einweiser" maxlength="120" placeholder="Vorname Nachname" required>
       <fieldset>
         <legend>In welche Fahrzeuge wurdest du eingewiesen?</legend>
         <div id="fahrzeuge"></div>
       </fieldset>
       <button type="submit" id="senden">Einweisung melden</button>
+      <button type="button" class="zweit" id="leeren">Neu beginnen</button>
     </form>
     <div class="meldung" id="meldung"></div>
+    <button type="button" class="zweit" id="weiter" hidden>Weitere Einweisung melden</button>
     <noscript><p class="meldung schlecht">Ohne JavaScript geht es hier nicht – Liste und Meldung werden
       im Browser ent- und verschlüsselt.</p></noscript>
   </div>

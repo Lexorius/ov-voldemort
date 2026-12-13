@@ -135,7 +135,7 @@ con_einweisungsmeldungen_abholen(500);
 @unlink($tmp . '/daten/limit.json');
 $s = con_status();
 $check('Zustand und Ablage kennen die Einweisung', $s['einweisung'] === 1 && $s['einweisungsmeldungen'] === 0 && con_daten_erwartet('einweisung.json', false) && con_daten_erwartet('einweisungsmeldungen', true)
-    && version_compare(CON_VERSION, '1.10.0', '>='));
+    && version_compare(CON_VERSION, '1.10.1', '>='));
 
 /* ---------- Seite des Connectors ---------- */
 $eintrag = null;
@@ -151,6 +151,10 @@ $js = (string)file_get_contents(dirname(__DIR__, 2) . '/connector/public/assets/
 $check('Skript: Schlüssel aus dem Anker, Liste mit AES-GCM (12 Byte Nonce vorn), Namen nur als Text gesetzt, Meldung an den richtigen Pfad', str_contains($js, "anker.get('k')") && str_contains($js, 'paket.slice(0, 12)')
     && str_contains($js, "'AES-GCM', false, ['decrypt']") && str_contains($js, 'name.textContent = ') && !str_contains($js, 'innerHTML') && str_contains($js, "index.php?p=einweisungsmeldung")
     && str_contains($js, 'helfer: name, einweiser: durch, fahrzeuge: ids'));
+$check('Formular: neu beginnen und nach dem Melden weitermachen; der Ausbilder bleibt stehen und wird nur im Browser gemerkt', str_contains($html, 'id="leeren"') && (bool)preg_match('/id="weiter" hidden>Weitere Einweisung melden/', $html)
+    && str_contains($html, 'wird auf diesem Gerät gemerkt') && str_contains($js, "localStorage.getItem(MERKER)") && str_contains($js, "localStorage.setItem(MERKER, durch)")
+    && (bool)preg_match('/function neuStart\(\) \{\s+var durch = einweiser\.value;\s+formular\.reset\(\);\s+einweiser\.value = durch;/', $js)
+    && str_contains($js, "leeren.addEventListener('click', neuStart)") && str_contains($js, "weiter.addEventListener('click', neuStart)") && !str_contains($js, 'einweiser: gemerkt'));
 $index = (string)file_get_contents(dirname(__DIR__, 2) . '/connector/public/index.php');
 $check('Connector: Liste setzen und abholen nur signiert, Formular bremst Durchprobieren, Meldung je Anschluss begrenzt', str_contains($index, "'einweisungsliste');") && str_contains($index, "'einweisung_abholen');")
     && (bool)preg_match("/case 'einweisung':\\s+\\\$eintrag = con_einweisung\\(\\\$token\\);\\s+if \\(\\\$eintrag === null && !con_fehlgriff\\(\\)\\)/", $index)

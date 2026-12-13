@@ -1,5 +1,20 @@
 # Änderungsverlauf
 
+## 2.1.101.1
+
+Mit dieser Fassung gehört **Connector 1.10.1** – bitte die Dateien des
+Connectors neu hochladen (`public/assets/einweisung.js`,
+`src/seite_einweisung.php`, `src/connector.php`, `manifest.json`).
+
+- **Einweisung – Formular neu starten:** Nach dem Melden steht unter der
+  Bestätigung *Weitere Einweisung melden*: Das Formular ist wieder da, für
+  die Nächste oder den Nächsten am selben Gerät. Im Formular selbst leert
+  *Neu beginnen* Namen und Fahrzeuge.
+- **Einweisung – Ausbilder wird gemerkt:** Der Name unter *Eingewiesen
+  durch* bleibt beim Neustart stehen und wird im Browser gemerkt – beim
+  nächsten Scannen auf demselben Gerät steht er schon da. Gemerkt wird nur
+  auf dem Gerät; der Connector erfährt davon nichts.
+
 ## 2.1.101.0
 
 - **Einweisungen: Vordruck von selbst drucken.** Unter *Fahrzeuge →

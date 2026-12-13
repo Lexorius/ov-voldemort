@@ -6,6 +6,9 @@
  *    steht im Anker der Adresse (#k=…), also im QR-Code, und erreicht den Server nie.
  *  - Die Meldung geht denselben Weg wie alle Meldungen: flüchtiges Schlüsselpaar, ECDH auf P-256,
  *    HKDF, AES-256-GCM – lesbar nur für OV-Multitool.
+ *
+ * Nach dem Melden lässt sich das Formular neu starten; der Name des Ausbilders bleibt stehen und
+ * wird im Browser gemerkt (localStorage – nur auf diesem Gerät).
  */
 (function () {
   var box = document.getElementById('box');
@@ -20,6 +23,29 @@
   var einweiser = document.getElementById('einweiser');
   var knopf = document.getElementById('senden');
   var ziel = document.getElementById('fahrzeuge');
+  var leeren = document.getElementById('leeren');
+  var weiter = document.getElementById('weiter');
+  var MERKER = 'ovb_einweiser';
+
+  // Der Ausbilder weist meist mehrere ein: Sein Name bleibt auf diesem Gerät gemerkt
+  try {
+    var gemerkt = window.localStorage.getItem(MERKER);
+    if (gemerkt && einweiser) { einweiser.value = gemerkt; }
+  } catch (e) { /* privater Modus: dann eben nicht */ }
+
+  /* Formular neu starten: Name und Fahrzeuge leer, der Ausbilder bleibt stehen */
+  function neuStart() {
+    var durch = einweiser.value;
+    formular.reset();
+    einweiser.value = durch;
+    formular.hidden = false;
+    knopf.disabled = false;
+    weiter.hidden = true;
+    sage('');
+    helfer.focus();
+  }
+  leeren.addEventListener('click', neuStart);
+  weiter.addEventListener('click', neuStart);
 
   function sage(text, art) {
     meldung.textContent = text;
@@ -147,12 +173,13 @@
       sage('Bitte mindestens ein Fahrzeug anhaken.', 'schlecht');
       return;
     }
+    try { window.localStorage.setItem(MERKER, durch); } catch (e) { /* egal */ }
     knopf.disabled = true;
     sage('Wird verschlüsselt und gesendet …');
     melden({ helfer: name, einweiser: durch, fahrzeuge: ids, zeit: Math.floor(Date.now() / 1000) }).then(function () {
       sage('Gemeldet. Der Vordruck für die Unterschriften entsteht im Ortsverband. Danke!', 'gut');
-      formular.reset();
       formular.hidden = true;
+      weiter.hidden = false;
     }).catch(function (fehler) {
       knopf.disabled = false;
       sage('Hat nicht geklappt: ' + ((fehler && fehler.message) || 'unbekannter Grund') + '.', 'schlecht');

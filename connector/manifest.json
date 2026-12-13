@@ -1,7 +1,7 @@
 {
     "programm": "OV-Multitool-Connector",
-    "version": "1.10.0",
-    "erzeugt": "2026-12-12T23:50:06+00:00",
+    "version": "1.10.1",
+    "erzeugt": "2026-12-13T01:04:41+00:00",
     "dateien": {
         "public/.htaccess": {
             "sha256": "856b0741585483dd8d0a5ce8436fb13c66392911df9dcaadbf85bb00c7a68666",
@@ -16,8 +16,8 @@
             "bytes": 6011
         },
         "public/assets/einweisung.js": {
-            "sha256": "f5eb6fc2b0c785252b79b03f1072a720cc2760cac4eb3c49cde882ea8057bc22",
-            "bytes": 6907
+            "sha256": "ebb961336d87712ed331e018fe2dd78dabb877859d6d558d4a6446bb3567e22e",
+            "bytes": 7969
         },
         "public/assets/getraenke.js": {
             "sha256": "59fff08cc17a00d864765d6967c20b4b3407917f3a6bb656817561d2f06f312c",
@@ -40,7 +40,7 @@
             "bytes": 25502
         },
         "src/connector.php": {
-            "sha256": "e0f8110e897b582d3980ff87ae1ff60e79622587fd3d7e5f38505029f10e2a47",
+            "sha256": "fb0cfc1d038631df6c35ba1eb896ae1d6147e28c06d1fb1fd7ecf72725a820fb",
             "bytes": 64217
         },
         "src/fuss.php": {
@@ -60,8 +60,8 @@
             "bytes": 7967
         },
         "src/seite_einweisung.php": {
-            "sha256": "4e738c6238f95573e496a4737ecbad3d76275d35c4aff85687f14b01c58134b2",
-            "bytes": 5030
+            "sha256": "766ae9c83ed3cdf7b78980794380387da9017ce34549193d38e8ee3bcc1e153d",
+            "bytes": 5657
         },
         "src/seite_getraenke.php": {
             "sha256": "b0f76abd18965642c57241c9c736a066777365d4703201392da2a0a729f3e235",

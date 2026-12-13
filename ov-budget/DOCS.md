@@ -2369,7 +2369,11 @@ Einweisung selbst – über einen QR-Code in der Fahrzeughalle.
 **Melden.** Wer den Code scannt, sieht ein Formular: *Dein Name*,
 *Eingewiesen durch* und die Fahrzeuge zum Anhaken. Eine Anmeldung gibt es
 nicht – das Formular prüft nicht, wer meldet; die Unterschriften auf dem
-Vordruck sind der Beleg.
+Vordruck sind der Beleg. Nach dem Melden stellt *Weitere Einweisung melden*
+das Formular wieder her – praktisch, wenn mehrere am selben Gerät melden;
+*Neu beginnen* leert es zwischendurch. Der Name des Ausbilders bleibt dabei
+stehen und wird auf dem Gerät gemerkt (ab Connector 1.10.1), sodass er beim
+nächsten Scannen schon dasteht. Gemerkt wird nur im Browser dieses Geräts.
 
 **Vordruck.** Die Meldungen holt OV-Multitool alle fünf Minuten ab, mit
 *Jetzt abholen* auch sofort. Sie stehen unter *Fahrzeuge → Einweisungen*;
