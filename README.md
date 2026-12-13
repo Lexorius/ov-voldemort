@@ -71,7 +71,10 @@ Connector braucht beim Hoster 8.4.28 oder neuer.
   technische Hilfeleistung, Spenden …), Übersicht nach Kategorie und Monat mit
   Grafik, Stand je Ausgabe (bezahlt, gebucht, geplant). Jede Buchung kann zu
   einem **Einsatz** gehören. Die **Belegliste** des Haushaltssystems lässt
-  sich als PDF einlesen und mit den Buchungen abgleichen. **Objektkonten** als
+  sich als PDF einlesen und mit den Buchungen abgleichen – ohne KI nach
+  Positionen gelesen und über die Summe geprüft, beliebig oft einlesbar;
+  Zeilen einzeln oder markiert zuordnen, als neue Buchung anlegen oder
+  überspringen, auch viele Zeilen an eine Sammelbuchung. **Objektkonten** als
   zweite Auswertung: mehrere Kategorien laufen auf ein Konto, die Statistik
   nach Kategorien bleibt daneben bestehen. **Auslagen**: welcher Helfer
   vorgestreckt hat, wann es zur Regionalstelle weiterging und wann erstattet
@@ -188,11 +191,20 @@ Connector braucht beim Hoster 8.4.28 oder neuer.
   Veranstaltungen, Termine, Plätze, STAN, Newsletter, Wünsche, Belege
   aus dem Budget) als gesperrte Kategorien daneben. Jedes Dokument bekommt von der KI im
   eigenen Netz Zusammenfassung und Schlagwörter; Suche über alles.
+* **Einweisungen** – Fahrzeuge mit dem Merkmal *Benötigt Einweisung* stehen
+  in einem Formular hinter einem QR-Code für die Fahrzeughalle. Wer
+  eingewiesen wurde, trägt seinen Namen und den des Ausbilders ein und hakt
+  die Fahrzeuge an; daraus entsteht der **Vordruck für die Helferakte** als
+  PDF, auf Wunsch von selbst gedruckt auf einem IPP-Drucker im eigenen Netz.
+  Die Fahrzeugliste liegt beim Connector nur verschlüsselt – der Schlüssel
+  steht im QR-Code.
 * **Technisches Material** – Geräte wie Pumpen und Aggregate und Material in
   Mengen wie Sandsäcke oder EGS. Jede Art hat ihre eigenen, frei festlegbaren
   Eigenschaften (eine Pumpe eine Förderleistung, ein Sandsack eine Füllung);
   dazu Menge und Einheit, Fachgruppe und Lagerort. Auf Fahrzeugen verlastbar,
-  mit Einträgen der Stein.APP verknüpfbar, sechzehn Arten ab Werk.
+  mit Einträgen der Stein.APP verknüpfbar, sechzehn Arten ab Werk. Material
+  und Fahrzeuge lassen sich für den **Ausstattungskatalog** der Fachberater
+  vormerken (der Katalog selbst folgt).
 * **Tankkarten und Ladekarten** – mehrere Anbieter (DKV, UTA, Shell, Aral,
   Ladenetze …), Freischaltung für Kraftstoff, Laden oder beides, Zuordnung
   zu einem oder mehreren Fahrzeugen, PIN verdeckt, Warnung vor Ablauf,
@@ -564,8 +576,8 @@ Unter *Verwaltung → Connectoren* lassen sich beliebig viele anlegen. Jeder
 bekommt eine eigene Kopplung und trägt, wofür er zuständig ist: **Fahrzeuge**
 (Standort per QR-Code), **Veranstaltungen** (Einladungen), **Bestand** („Gerät
 ist da"), **Zähler** (Stand per QR-Code), **Abstimmungen** (Umfragen),
-**Getränke** („ist leer"), **Newsletter** (Abmeldelink) – auch mehreres
-zugleich.
+**Getränke** („ist leer"), **Newsletter** (Abmeldelink), **Einweisung**
+(Formular für die Einweisung in Fahrzeuge) – auch mehreres zugleich.
 
 ### Standortmeldung per QR-Code
 
@@ -615,6 +627,18 @@ https://i.example.de/AB23CD
   Rückmeldungen ab (Vorgabe: alle zwei Minuten). Beides geht auch von Hand.
 * Ohne Connector funktioniert das Modul trotzdem – Rückmeldungen werden dann
   von Hand eingetragen.
+
+### Einweisung in Fahrzeuge über den Connector
+
+In der Fahrzeughalle hängt ein QR-Code – einer für alle Fahrzeuge mit dem
+Merkmal *Benötigt Einweisung*. Das Formular fragt den Namen, den Ausbilder
+und die Fahrzeuge ab; nach dem Melden lässt es sich für die Nächsten neu
+starten, der Ausbilder bleibt stehen. Der Connector kennt die Fahrzeuge
+nicht: Die Liste (Bezeichnung, Hersteller, Typ) liegt dort nur als
+Geheimtext, der Schlüssel steht im QR-Code hinter dem `#` und erreicht den
+Server nie. Auch die Meldung ist verschlüsselt und nach dem Abholen
+gelöscht. Im Multitool wird daraus der Vordruck für die Unterschriften, auf
+Wunsch gleich gedruckt (*Fahrzeuge → Einweisungen*).
 
 ### Getränke über den Connector
 
@@ -797,6 +821,9 @@ anpassen, neu anstoßen oder entfernen.
 * Connector-Meldungen Ende-zu-Ende verschlüsselt, signierte Kopplung,
   Begrenzung je Fahrzeug und Anschluss – Einzelheiten in
   [connector/README.md](connector/README.md)
+* Bau und Verwaltungsseite prüfen, ob **PHP und nginx** die bekannten
+  Sicherheitsfassungen enthalten, und warnen sonst
+* Gedruckt wird nur auf Druckern im eigenen Netz (IPP), ohne Weiterleitungen
 * Nach außen gehen nur Kennzahlen (MQTT) – keine Namen, Funkkennungen oder Rufnummern;
   je Fahrzeug, wenn eingeschaltet, zusätzlich Kennzeichen, Funkrufname und der Hinweis zum Funkstatus;
   die KI-Auswertung spricht nur mit Rechnern im eigenen Netz

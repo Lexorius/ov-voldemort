@@ -264,15 +264,21 @@ connector/
 ├── public/            <- Dokumentenverzeichnis
 │   ├── index.php      Einstieg, alle Aufrufe
 │   ├── .htaccess      kurze Einladungsadressen (Apache)
-│   └── assets/melden.js, assets/einladung.js
+│   └── assets/        Skripte der Seiten – verschlüsseln im Browser:
+│                      melden.js, einladung.js, bestand.js, zaehler.js,
+│                      umfrage.js, getraenke.js, einweisung.js
 ├── src/
 │   ├── connector.php  Ablage, Kopplung, Signaturen, Begrenzungen
-│   ├── seite_start.php     Feld für den Einladungscode
-│   ├── seite_melden.php
-│   ├── seite_einladung.php
-│   ├── seite_bestand.php   "ist am Lagerort"
-│   ├── seite_zaehler.php   "Zählerstand melden"
-│   └── fuss.php            Betreiber, Impressum, Datenschutz
+│   ├── seite_start.php       Feld für den Einladungscode
+│   ├── seite_melden.php      Standort eines Fahrzeugs melden
+│   ├── seite_einladung.php   Einladung mit Rückmeldung
+│   ├── seite_bestand.php     "ist am Lagerort"
+│   ├── seite_zaehler.php     "Zählerstand melden"
+│   ├── seite_umfrage.php     Abstimmung
+│   ├── seite_getraenke.php   "ist leer" am Lagerplatz
+│   ├── seite_einweisung.php  Einweisung in Fahrzeuge melden
+│   ├── seite_abmelden.php    Abmeldung vom Newsletter
+│   └── fuss.php              Betreiber, Impressum, Datenschutz
 ├── bin/manifest.php   Prüfsummen festhalten
 ├── manifest.json      Prüfsummen dieser Fassung
 └── daten/             wird beim ersten Aufruf angelegt (nicht ins Web!)

@@ -1,5 +1,15 @@
 # Änderungsverlauf
 
+## 2.1.101.3
+
+- **README nachgezogen:** Die drei README-Dateien beschreiben jetzt auch
+  die Einweisung per QR-Code mit Vordruck und Druck, das Markieren und die
+  Sammelbuchungen der Belegliste, das Merkmal Ausstattungskatalog und die
+  Prüfung von PHP und nginx. Im README des Add-ons stand die Einweisung
+  versehentlich unter „Abstimmungen"; die Dateiliste im README des
+  Connectors nennt wieder alle Seiten und Skripte. An der Anwendung und am
+  Connector ändert sich nichts.
+
 ## 2.1.101.2
 
 - **Beschreibung nachgezogen:** Die Kurzbeschreibung des Add-ons und die

@@ -48,11 +48,6 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 ### Abstimmungen
 - **Umfragen** mit einer oder mehreren Seiten, hier zusammengeklickt: Auswahl,
   Ankreuzen, Ja/Nein, Skala, Freitext, Hinweistexte, Pflichtfragen
-- **Einweisung per QR-Code**: Fahrzeuge mit dem Merkmal „benötigt
-  Einweisung" stehen in einem Formular hinter einem QR-Code; aus der Meldung
-  entsteht der Vordruck für die Helferakte als PDF – die Fahrzeugliste liegt
-  beim Connector nur verschlüsselt, der Schlüssel steht im QR-Code; auf
-  Wunsch druckt ein IPP-Drucker im eigenen Netz den Vordruck von selbst
 - Über den Connector im Netz: **QR-Code** zum Scannen, **Link** zum
   Weitergeben, **Zeitfenster** mit Beginn und Ende
 - Antworten werden im Browser **verschlüsselt**, liegen beim Connector nur
@@ -115,7 +110,8 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
   KI nach Positionen gelesen und über die Summe geprüft; Zeilen bestehenden
   Buchungen zuordnen oder als neue anlegen, beliebig oft einlesbar;
   Sammelbuchungen (viele Zeilen an einer Buchung) und Verknüpfen auch vom
-  Formular der Buchung aus
+  Formular der Buchung aus; Zeilen markieren und in einem Zug zuordnen oder
+  überspringen
 - **Budgettöpfe verwalten**: anlegen, ändern, stilllegen und zum Jahreswechsel
   aus dem Vorjahr übernehmen
 - **Stand je Ausgabe**: bezahlt, gebucht (Rechnung liegt vor) oder geplant;
@@ -370,6 +366,17 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - **„Jetzt Position setzen"** am Handy: Standort des Geräts übernehmen
 - **QR-Code je Fahrzeug**: Standort melden ohne Anmeldung, verschlüsselt über
   den mitgelieferten Connector; Parkpositionen landen im Journal
+- **Einweisung per QR-Code**: Fahrzeuge mit dem Merkmal „benötigt
+  Einweisung" stehen in einem Formular hinter einem QR-Code für die
+  Fahrzeughalle – Name, Ausbilder, Fahrzeuge anhaken; das Formular lässt
+  sich für die Nächsten neu starten, der Ausbilder bleibt gemerkt
+- **Vordruck für die Helferakte** als PDF aus jeder Meldung, mit Feldern für
+  Ort, Datum und beide Unterschriften; auf Wunsch druckt ein **IPP-Drucker**
+  im eigenen Netz ihn von selbst (höchstens 30 je Stunde)
+- Die Fahrzeugliste liegt beim Connector **nur verschlüsselt**, der Schlüssel
+  steht im QR-Code; *Liste neu senden* und *Neu erzeugen* in der Übersicht
+- Merkmal **Ausstattungskatalog** je Fahrzeug als Vorarbeit für den Katalog
+  der Fachberater
 - **Bilder** (mit Titelbild) und **Dokumente** an Fahrzeugen
 - **Fotogalerie je Auftrag**: Fotos beim Melden direkt aus der Kamera anhängen,
   Dokumente getrennt davon; Fotos verlieren beim Speichern den Aufnahmeort
@@ -387,8 +394,9 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 
 ### Connector
 - Kleines PHP-Skript auf einem öffentlichen Webserver für alles, was ohne
-  Anmeldung erreichbar sein muss: Einladungen, Standortmeldung, „Gerät ist
-  da", Zählerstand per QR-Code
+  Anmeldung erreichbar sein muss: Einladungen, Abstimmungen, Standortmeldung,
+  „Gerät ist da", Zählerstand, Getränke und Einweisung in Fahrzeuge per
+  QR-Code, Abmeldelink des Newsletters
 - Ende-zu-Ende verschlüsselt (ECDH, AES-GCM), der Connector sieht nur
   Chiffrate; die Anwendung holt die Meldungen alle zwei Minuten ab
 - **Fußzeile mit Betreiber, Impressum und Datenschutz**, aus den
@@ -459,6 +467,8 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - Alle Auswahllisten, Texte und Regeln frei einstellbar; **Menü als Baum**
   mit Gruppen (Grundvorschlag, in der Verwaltung umbaubar) – am Handy als
   Blatt mit großen Tippflächen
+- **Sicherheitslage**: Die Verwaltungsseite zeigt, ob PHP und nginx die
+  bekannten Sicherheitsfassungen enthalten; der Bau des Add-ons prüft es mit
 - Protokoll aller Änderungen; unten auf jeder Seite steht die laufende
   Version, ein Klick zeigt, was neu ist
 - Jede Veröffentlichung hat eine eigene vierstellige Fassungsnummer
