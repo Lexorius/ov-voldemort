@@ -41,6 +41,7 @@ function require_login(): array { return current_user(); }
 function db_val(string $sql, array $p = [], mixed $d = null) {
     if (str_contains($sql, 'FROM settings WHERE skey')) { return $GLOBALS['merker'][$p[0]] ?? $d; }
     if (str_contains($sql, 'FROM einweisungen WHERE helfer')) { $GLOBALS['doppeltfrage'] = [$sql, $p]; return $GLOBALS['schon_da'] ?? $d; }
+    if (str_contains($sql, 'FROM einweisungen WHERE gedruckt_am >=')) { return $GLOBALS['gedruckt_zuletzt'] ?? 0; }
     return $d;
 }
 function db_exec(string $sql, array $p = []): int {
@@ -49,7 +50,7 @@ function db_exec(string $sql, array $p = []): int {
     return 1;
 }
 function db_insert(string $t, array $d): int { $GLOBALS['inserts'][] = [$t, $d]; return 40 + count($GLOBALS['inserts']); }
-function db_update(string $t, array $d, string $w, array $p): int { return 1; }
+function db_update(string $t, array $d, string $w, array $p): int { $GLOBALS['updates'][] = [$t, $d, $p]; return 1; }
 function db_lock(string $n, int $w = 0): bool { return true; }
 function db_unlock(string $n): void {}
 final class StubStmtE { public function execute(array $p): bool { return true; } }
@@ -59,7 +60,7 @@ function can(string $was, mixed $ctx = null): bool { return $GLOBALS['rechte'][$
 function current_user(): ?array { return ['id' => 1, 'role' => 'leitung', 'display_name' => 'Tina Tester']; }
 
 $app = dirname(__DIR__);
-foreach (['util', 'settings', 'lists', 'view', 'webpush', 'mail', 'connector', 'pdf', 'einweisung'] as $lib) { require $app . '/src/lib/' . $lib . '.php'; }
+foreach (['util', 'settings', 'lists', 'view', 'webpush', 'mail', 'connector', 'pdf', 'ki', 'ipp', 'einweisung'] as $lib) { require $app . '/src/lib/' . $lib . '.php'; }
 
 $ok = 0; $fail = 0;
 $check = function (string $n, bool $c) use (&$ok, &$fail) { if ($c) { $ok++; } else { $fail++; echo "FAIL: $n\n"; } };
@@ -172,7 +173,13 @@ $id = einweisung_ablegen($satz);
 $zeile = $GLOBALS['inserts'][0] ?? [null, []];
 $check('Datensatz: Namen, Zeitpunkt, Fahrzeuge als Stand von jetzt', $id === 41 && $zeile[0] === 'einweisungen' && $zeile[1]['helfer'] === 'Anna Muster' && $zeile[1]['einweiser'] === 'Bernd Beispiel'
     && json_decode($zeile[1]['fahrzeuge'], true) === [$fahrzeuge[0], $fahrzeuge[1]] && $zeile[1]['gemeldet_am'] === $satz['gemeldet_am']);
+$neuAngelegt = null;
+einweisung_ablegen(['helfer' => 'Erster'] + $satz, $neuAngelegt);
 $GLOBALS['schon_da'] = 41;
+$nochmal = null;
+einweisung_ablegen($satz, $nochmal);
+$check('Ablegen sagt, ob ein Datensatz entstanden ist – nur dann wird gedruckt', $neuAngelegt === true && $nochmal === false);
+array_pop($GLOBALS['inserts']);
 $check('dieselbe Meldung kurz danach (doppelt getippt): kein zweiter Datensatz', einweisung_ablegen($satz) === 41 && count($GLOBALS['inserts']) === 1
     && str_contains($GLOBALS['doppeltfrage'][0], 'TIMESTAMPDIFF') && end($GLOBALS['doppeltfrage'][1]) === EINWEISUNG_DOPPELT_SEK);
 unset($GLOBALS['schon_da']);
@@ -242,6 +249,87 @@ foreach (array_merge(glob($app . '/src/lib/*.php') ?: [], glob($app . '/src/page
 }
 $check('kein Aufruf von iconv ohne Prüfung, ob es die Erweiterung gibt' . ($ungeschuetzt ? ': ' . implode(', ', $ungeschuetzt) : ''), $ungeschuetzt === []);
 
+/* ---------- IPP: Adresse, Anfrage, Antwort ---------- */
+$check('Druckeradresse: wohin die Anfrage geht und wie der Drucker im Auftrag heißt', ipp_adresse(' http://192.168.146.3:631/printers/RICOH_IM_C3000 ') === ['ziel' => 'http://192.168.146.3:631/printers/RICOH_IM_C3000',
+    'drucker' => 'ipp://192.168.146.3:631/printers/RICOH_IM_C3000'] && ipp_adresse('ipp://drucker.local/ipp/print') === ['ziel' => 'http://drucker.local:631/ipp/print', 'drucker' => 'ipp://drucker.local:631/ipp/print']
+    && ipp_adresse('ipps://10.0.0.9:8443/ipp/print')['ziel'] === 'https://10.0.0.9:8443/ipp/print' && ipp_adresse('https://cups/printers/A_b-1')['drucker'] === 'ipps://cups:631/printers/A_b-1');
+$abgelehnt = true;
+foreach (['', 'ftp://192.168.1.5/printers/x', 'http://192.168.1.5:631', 'http://192.168.1.5:631/', 'http://drucker.example.com/printers/x', 'http://8.8.8.8:631/printers/x',
+          'http://admin:geheim@192.168.1.5/printers/x', 'http://192.168.1.5/printers/x?a=1', 'http://192.168.1.5/printers/x y', 'nur text', "http://192.168.1.5/printers/x\nHost: boese"] as $schlecht) {
+    $abgelehnt = $abgelehnt && isset(ipp_adresse($schlecht)['fehler']);
+}
+$check('Druckeradresse: nur im eigenen Netz, mit Pfad, ohne Zugangsdaten und Parameter, nur http/https/ipp/ipps', $abgelehnt);
+$paketIpp = ipp_paket(IPP_DRUCKEN, 7, [[0x45, 'printer-uri', 'ipp://x/p'], [0x44, 'requested-attributes', ['a', 'bc']]], '%PDF-dokument');
+$check('Anfrage: Fassung, Vorgang und Nummer vorn, Zeichensatz und Sprache zuerst, weitere Werte ohne Namen, das Dokument hinter dem Ende', str_starts_with($paketIpp, "\x01\x01\x00\x02\x00\x00\x00\x07\x01\x47\x00\x12attributes-charset\x00\x05utf-8\x48")
+    && str_contains($paketIpp, "\x44\x00\x14requested-attributes\x00\x01a\x44\x00\x00\x00\x02bc\x03%PDF-dokument") && strpos($paketIpp, 'attributes-natural-language') < strpos($paketIpp, 'printer-uri'));
+$ippAntwort = static function (int $status, array $attr = []): string {
+    $p = "\x01\x01" . pack('n', $status) . pack('N', 1) . "\x01";
+    foreach ($attr as [$art, $name, $werte]) {
+        foreach (array_values((array)$werte) as $i => $wert) {
+            $roh = is_int($wert) ? pack('N', $wert) : (is_bool($wert) ? ($wert ? "\x01" : "\x00") : (string)$wert);
+            $n = $i === 0 ? $name : '';
+            $p .= chr($art) . pack('n', strlen($n)) . $n . pack('n', strlen($roh)) . $roh;
+        }
+    }
+    return $p . "\x03";
+};
+$gelesenIpp = ipp_antwort_lesen($ippAntwort(0x0000, [[0x47, 'attributes-charset', 'utf-8'], [0x21, 'job-id', 4711], [0x49, 'document-format-supported', ['application/pdf', 'image/urf']], [0x22, 'printer-is-accepting-jobs', false]]));
+$check('Antwort: Status, Zahl, mehrere Werte, Wahrheitswert', $gelesenIpp['status'] === 0 && $gelesenIpp['attribute']['job-id'] === [4711]
+    && $gelesenIpp['attribute']['document-format-supported'] === ['application/pdf', 'image/urf'] && $gelesenIpp['attribute']['printer-is-accepting-jobs'] === [false]);
+try { ipp_antwort_lesen('<html>'); $check('keine IPP-Antwort: Fehler statt Rätselraten', false); }
+catch (IppException $ex) { $check('keine IPP-Antwort: Fehler statt Rätselraten', true); }
+$check('abgeschnittene Antwort: kein Absturz', ipp_antwort_lesen(substr($ippAntwort(0, [[0x21, 'job-id', 5]]), 0, 14))['status'] === 0);
+
+$GLOBALS['ipp_anfragen'] = [];
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x0000, [[0x21, 'job-id', 88]]);
+$GLOBALS['ipp_http_attrappe'] = static function (string $ziel, string $paket): string { $GLOBALS['ipp_anfragen'][] = [$ziel, $paket]; return $GLOBALS['ipp_antwort']; };
+$drucker = 'http://192.168.146.3:631/printers/RICOH_IM_C3000';
+$res = ipp_drucken($drucker, '%PDF-1.4 inhalt', "Einweisung Clara\x01 Probe");
+[$zielIpp, $gesendet] = $GLOBALS['ipp_anfragen'][0];
+$check('Drucken: Auftrag an die Adresse, als PDF, mit Namen des Auftrags, das PDF hängt an; die Auftragsnummer kommt zurück', $res === ['ok' => true, 'auftrag' => 88, 'fehler' => ''] && $zielIpp === $drucker
+    && substr($gesendet, 2, 2) === "\x00\x02" && str_contains($gesendet, 'ipp://192.168.146.3:631/printers/RICOH_IM_C3000') && str_contains($gesendet, "document-format\x00\x0fapplication/pdf")
+    && str_contains($gesendet, 'Einweisung Clara  Probe') && str_ends_with($gesendet, "\x03%PDF-1.4 inhalt"));
+$res = ipp_drucken($drucker, '%PDF-1.4 inhalt', 'Probe', true);
+$check('Auftrag nur prüfen: anderer Vorgang, kein Dokument, kein Papier', $res['ok'] === true && substr($GLOBALS['ipp_anfragen'][1][1], 2, 2) === "\x00\x04" && str_ends_with($GLOBALS['ipp_anfragen'][1][1], "\x03"));
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x040a, [[0x41, 'status-message', 'Unsupported document-format "application/pdf".']]);
+$res = ipp_drucken($drucker, '%PDF', 'Probe');
+$check('Drucker lehnt ab: seine Meldung als Fehler', $res['ok'] === false && str_contains($res['fehler'], 'Unsupported document-format'));
+$check('ungültige Adresse: Fehler, keine Anfrage', ipp_drucken('http://8.8.8.8/printers/x', '%PDF', 'Probe')['ok'] === false && count($GLOBALS['ipp_anfragen']) === 3);
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x0000, [[0x41, 'printer-make-and-model', 'Ricoh IM C3000 PS'], [0x23, 'printer-state', 3], [0x22, 'printer-is-accepting-jobs', true], [0x49, 'document-format-supported', ['application/octet-stream', 'application/pdf']]]);
+$check('Drucker befragen: Name, Zustand, Annahme, PDF', ipp_drucker_info($drucker) === ['ok' => true, 'fehler' => '', 'name' => 'Ricoh IM C3000 PS', 'annahme' => true, 'pdf' => true, 'zustand' => 'bereit']);
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x0000, [[0x42, 'printer-name', 'Tinte'], [0x23, 'printer-state', 5], [0x22, 'printer-is-accepting-jobs', false], [0x49, 'document-format-supported', ['image/urf', 'image/pwg-raster']]]);
+$info = ipp_drucker_info($drucker);
+$check('Drucker ohne PDF, angehalten, nimmt nichts an: wird so gemeldet', $info['pdf'] === false && $info['annahme'] === false && $info['zustand'] === 'angehalten' && $info['name'] === 'Tinte');
+
+/* ---------- Drucker einstellen, drucken, von selbst drucken ---------- */
+$check('ohne eingetragenen Drucker: kein Druck von selbst, Drucken sagt warum', einweisung_drucker_url() === '' && einweisung_auto_druck() === false && einweisung_drucken($e)['fehler'] === 'Es ist kein Drucker eingetragen.');
+$check('Drucker außerhalb des eigenen Netzes: abgelehnt, nichts gespeichert', str_contains((string)einweisung_drucker_speichern('http://drucker.example.com/printers/x', true), 'eigenen Netz') && einweisung_drucker_url() === '');
+$check('Drucker gespeichert, von selbst drucken an', einweisung_drucker_speichern(' ' . $drucker . ' ', true) === null && einweisung_drucker_url() === $drucker && einweisung_auto_druck() === true);
+$GLOBALS['ipp_anfragen'] = []; $GLOBALS['updates'] = [];
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x0000, [[0x21, 'job-id', 90]]);
+$res = einweisung_drucken($e);
+$aend = $GLOBALS['updates'][0] ?? [null, [], []];
+$check('Vordruck gedruckt: das PDF ging an den Drucker, Zeitpunkt am Datensatz, alter Fehler gelöscht', $res['ok'] === true && str_contains($GLOBALS['ipp_anfragen'][0][1], '%PDF-') && str_contains($GLOBALS['ipp_anfragen'][0][1], 'Einweisung Clara Probe')
+    && $aend[0] === 'einweisungen' && (bool)preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', (string)$aend[1]['gedruckt_am']) && $aend[1]['druck_fehler'] === '' && $aend[2] === [41]);
+$GLOBALS['updates'] = [];
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x0506, [[0x41, 'status-message', 'Printer is not accepting jobs.']]);
+$res = einweisung_drucken($e);
+$check('Drucker nimmt nichts an: Grund am Datensatz, kein Druckzeitpunkt', $res['ok'] === false && $GLOBALS['updates'] === [['einweisungen', ['druck_fehler' => 'Der Drucker meldet: Printer is not accepting jobs.'], [41]]]);
+$GLOBALS['ipp_antwort'] = $ippAntwort(0x0000, [[0x21, 'job-id', 91]]);
+$GLOBALS['satz'] = [41 => $e];
+$GLOBALS['ipp_anfragen'] = []; $GLOBALS['updates'] = [];
+$check('von selbst drucken: unter der Obergrenze wird gedruckt', einweisung_auto_drucken(41) === true && count($GLOBALS['ipp_anfragen']) === 1 && einweisung_auto_drucken(999) === false);
+$GLOBALS['gedruckt_zuletzt'] = EINWEISUNG_DRUCK_JE_STUNDE;
+$GLOBALS['ipp_anfragen'] = []; $GLOBALS['updates'] = [];
+$check('von selbst drucken: an der Obergrenze nicht mehr – kein Auftrag, Hinweis am Datensatz, von Hand geht es weiter', einweisung_auto_drucken(41) === false && $GLOBALS['ipp_anfragen'] === []
+    && str_contains((string)($GLOBALS['updates'][0][1]['druck_fehler'] ?? ''), 'Nicht von selbst gedruckt') && einweisung_drucken($e)['ok'] === true);
+unset($GLOBALS['gedruckt_zuletzt']);
+$testseite = einweisung_testseite_pdf(1797000000);
+$check('Testseite ist ein PDF', str_starts_with($testseite, '%PDF-') && str_contains($testseite, '%%EOF'));
+$check('leere Adresse schaltet das Drucken ab, auch den Schalter', einweisung_drucker_speichern('', true) === null && einweisung_drucker_url() === '' && einweisung_auto_druck() === false);
+$libE = $lies('src/lib/einweisung.php');
+$check('Abholen druckt nur neue Meldungen und nur mit Schalter', str_contains($libE, 'if ($neu && einweisung_auto_druck() && einweisung_auto_drucken($id))'));
+
 /* ---------- Ansichten ---------- */
 $seite = render_partial('einweisungen', ['connector' => $con, 'fahrzeuge' => $fahrzeuge, 'qrAdresse' => $adresse, 'einweisungen' => [$e]]);
 $qrSkripte = $GLOBALS['ovb_qr_js'] ?? null;
@@ -251,8 +339,17 @@ $check('Seite: gemeldete Einweisung mit Vordruck als PDF und Löschen', str_cont
     && str_contains($seite, 'name="action" value="loeschen"') && str_contains($seite, 'name="id" value="41"') && str_contains($seite, '13.12.2026 18:30'));
 $ohneCon = render_partial('einweisungen', ['connector' => null, 'fahrzeuge' => $fahrzeuge, 'qrAdresse' => '', 'einweisungen' => []]);
 $ohneFz = render_partial('einweisungen', ['connector' => $con, 'fahrzeuge' => [], 'qrAdresse' => '', 'einweisungen' => []]);
+$ohneQr = $GLOBALS['ovb_qr_js'] ?? null;   // Stand nach der Seite ohne Code, bevor die nächste ihn wieder anfordert
+$mitDrucker = render_partial('einweisungen', ['connector' => $con, 'fahrzeuge' => $fahrzeuge, 'qrAdresse' => $adresse, 'druckerUrl' => $drucker, 'autoDruck' => true,
+    'einweisungen' => [$e, ['id' => 42, 'gedruckt_am' => '2026-12-13 18:35:00'] + $e, ['id' => 43, 'druck_fehler' => 'Der Drucker meldet: <aus>'] + $e]]);
+$check('Seite: „Liste neu senden" neben dem QR-Code', str_contains($seite, 'name="action" value="liste_senden"') && str_contains($seite, 'Liste neu senden'));
+$check('Seite: Drucker eintragen, von selbst drucken, prüfen und Testseite – die beiden letzten erst mit eingetragenem Drucker', str_contains($mitDrucker, 'name="drucker_url"') && str_contains($mitDrucker, 'value="' . $drucker . '"')
+    && (bool)preg_match('/name="auto_druck" value="1" checked/', $mitDrucker) && str_contains($mitDrucker, 'value="drucker_pruefen"') && str_contains($mitDrucker, 'value="testseite"')
+    && str_contains($seite, 'name="drucker_url"') && !str_contains($seite, 'value="drucker_pruefen"') && !str_contains($seite, 'value="testseite"'));
+$check('Seite: je Meldung drucken, schon Gedrucktes mit Zeitpunkt und Rückfrage, Fehler maskiert; ohne Drucker kein Druckknopf', substr_count($mitDrucker, 'name="action" value="drucken"') === 3 && str_contains($mitDrucker, '13.12.2026 18:35')
+    && str_contains($mitDrucker, 'Nochmal drucken') && str_contains($mitDrucker, 'Der Drucker meldet: &lt;aus&gt;') && !str_contains($seite, 'value="drucken"'));
 $layout = $lies('views/layout.php');
-$check('Seite mit QR-Code fordert die Skripte an, die ihn zeichnen – ohne Code nicht; das Layout lädt sie nur auf Wunsch', $qrSkripte === true && ($GLOBALS['ovb_qr_js'] ?? null) === false
+$check('Seite mit QR-Code fordert die Skripte an, die ihn zeichnen – ohne Code nicht; das Layout lädt sie nur auf Wunsch', $qrSkripte === true && $ohneQr === false
     && str_contains($layout, "!empty(\$GLOBALS['ovb_qr_js'])") && str_contains($layout, 'js/qr-zeichnen.js') && str_contains($seite, 'id="qr-bild"') && str_contains($seite, 'id="qr-drucken"'));
 $check('Seite ohne Connector oder ohne Fahrzeuge: sagt, was fehlt, zeigt keinen Code', str_contains($ohneCon, 'braucht es einen <strong>Connector</strong>') && !str_contains($ohneCon, 'qr-block') && !str_contains($ohneCon, 'value="abholen"')
     && str_contains($ohneFz, 'Benötigt Einweisung') && !str_contains($ohneFz, 'qr-block') && str_contains($ohneFz, 'Noch keine Einweisung gemeldet'));
@@ -272,6 +369,13 @@ $wanderung = $lies('src/cli/migrate.php');
 $check('Schema und Wanderung 119: Merkmal am Fahrzeug, Zweck am Connector, Tabelle der Einweisungen', str_contains($schema, 'einweisung        TINYINT(1)   NOT NULL DEFAULT 0') && str_contains($schema, 'fuer_einweisung      TINYINT(1)')
     && str_contains($schema, 'CREATE TABLE IF NOT EXISTS einweisungen (') && str_contains($wanderung, 'ALTER TABLE vehicles ADD COLUMN einweisung') && str_contains($wanderung, 'ADD COLUMN fuer_einweisung')
     && str_contains($wanderung, 'CREATE TABLE einweisungen (') && str_contains($wanderung, "\$merken('119_einweisung')"));
+$seiteE = $lies('src/pages/einweisungen.php');
+$check('Seite: Liste neu senden erzwingt das Senden und fasst den Zugang nicht an; Drucker, Prüfen, Testseite, Drucken je Meldung', str_contains($seiteE, "\$aktion === 'liste_senden'") && str_contains($seiteE, 'einweisung_push($c, true)')
+    && !preg_match("/'liste_senden'\\) \\{[^}]*einweisung_zugang_erneuern/s", $seiteE) && str_contains($seiteE, "'drucker_pruefen'") && str_contains($seiteE, "'testseite'") && str_contains($seiteE, "\$aktion === 'drucken'"));
+$check('Schema und Wanderung 120: Druckzeitpunkt und Grund am Datensatz', str_contains($schema, 'gedruckt_am DATETIME     NULL') && str_contains($schema, 'druck_fehler VARCHAR(255)') && str_contains($wanderung, 'ADD COLUMN gedruckt_am DATETIME NULL AFTER gemeldet_am')
+    && str_contains($wanderung, "\$merken('120_einweisung_druck')") && str_contains($lies('src/bootstrap.php'), "/lib/ipp.php'"));
+$check('IPP: kein veraltetes curl_close, keine Weiterleitungen, nur http und https', !str_contains($lies('src/lib/ipp.php'), 'curl_close(') && str_contains($lies('src/lib/ipp.php'), 'CURLOPT_FOLLOWLOCATION => false')
+    && str_contains($lies('src/lib/ipp.php'), 'CURLPROTO_HTTP | CURLPROTO_HTTPS'));
 $check('Abgleich: Meldungen eines zurückgezogenen Zugangs zählen nicht; die Liste geht nur bei Änderung hinaus', str_contains($lies('src/lib/einweisung.php'), "hash_equals(\$kennung, (string)(\$m['zugang'] ?? ''))")
     && str_contains($lies('src/lib/einweisung.php'), "state_get(\$merker, '') === \$stand"));
 

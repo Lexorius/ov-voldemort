@@ -2378,8 +2378,31 @@ Einweisender, Fahrzeuge mit Hersteller und Typ, die Erklärung und Felder für
 Ort, Datum und beide Unterschriften. Der Vordruck hält die Angaben zu den
 Fahrzeugen so fest, wie sie bei der Meldung waren – er stimmt auch dann
 noch, wenn ein Fahrzeug später umbenannt wird. Dieselbe Meldung zweimal kurz
-hintereinander (doppelt getippt) gibt nur einen Eintrag. Der Druck direkt
-auf einen Netzwerkdrucker ist noch nicht eingebaut.
+hintereinander (doppelt getippt) gibt nur einen Eintrag.
+
+**Drucken.** Unter *Drucker* lässt sich ein Drucker im eigenen Netz
+eintragen, der über **IPP** angesprochen wird – am einfachsten eine
+CUPS-Warteschlange, etwa `http://192.168.1.5:631/printers/Buero`; auch
+`ipp://…` geht. CUPS nimmt das PDF immer; ein Drucker, der direkt
+angesprochen wird, nur, wenn er PDF kann – *Drucker prüfen* sagt es.
+*Testseite drucken* gibt eine Seite aus. Mit eingetragenem Drucker hat jede
+Meldung den Knopf *Drucken*, und die Liste zeigt, wann gedruckt wurde oder
+warum nicht.
+
+Mit dem Haken **Neue Meldungen von selbst drucken** kommt der Vordruck aus
+dem Drucker, sobald die Meldung abgeholt ist – also spätestens fünf Minuten
+nach dem Absenden, mit *Jetzt abholen* sofort. Von selbst gedruckt werden
+höchstens 30 Vordrucke in einer Stunde: Das Formular ist ohne Anmeldung
+erreichbar, und niemand soll darüber einen Stapel Papier auslösen. Was
+darüber liegt, bleibt in der Liste und lässt sich von Hand drucken. Nimmt der
+Drucker einen Auftrag nicht an, steht der Grund an der Meldung; ein zweiter
+Versuch von selbst findet nicht statt. Adressen außerhalb des eigenen Netzes
+lehnt die Einstellung ab – auf den Vordrucken stehen Namen.
+
+**Liste neu senden.** Die Fahrzeugliste geht von selbst an den Connector,
+sobald sich etwas ändert; der QR-Code bleibt dabei derselbe. *Liste neu
+senden* schickt sie auf Wunsch noch einmal – etwa, wenn sie auf dem Connector
+verloren ging. Nur *Neu erzeugen* macht den bisherigen Code ungültig.
 
 **Was der Connector weiß – und was nicht.** Übertragen werden Bezeichnung,
 Hersteller und Typ der Fahrzeuge, sonst nichts, und auch das nur

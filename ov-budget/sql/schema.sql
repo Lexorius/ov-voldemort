@@ -2525,6 +2525,9 @@ CREATE TABLE IF NOT EXISTS einweisungen (
   einweiser   VARCHAR(120) NOT NULL DEFAULT '',
   fahrzeuge   TEXT         NOT NULL,
   gemeldet_am DATETIME     NOT NULL,
+  -- wann der Vordruck auf dem Drucker ausgegeben wurde, und warum es zuletzt nicht ging
+  gedruckt_am DATETIME     NULL,
+  druck_fehler VARCHAR(255) NOT NULL DEFAULT '',
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_einweisung_zeit (gemeldet_am)

@@ -1,5 +1,29 @@
 # Änderungsverlauf
 
+## 2.1.101.0
+
+- **Einweisungen: Vordruck von selbst drucken.** Unter *Fahrzeuge →
+  Einweisungen → Drucker* lässt sich ein Drucker im eigenen Netz eintragen
+  (IPP – etwa eine CUPS-Warteschlange wie
+  `http://192.168.1.5:631/printers/Buero`). Mit dem Haken *Neue Meldungen
+  von selbst drucken* kommt der Vordruck aus dem Drucker, sobald die Meldung
+  abgeholt ist. *Drucker prüfen* sagt, ob er antwortet und PDF kann,
+  *Testseite drucken* gibt eine Seite aus.
+- **Von Hand drucken:** Mit eingetragenem Drucker hat jede Meldung den Knopf
+  *Drucken*. Die Liste zeigt, wann gedruckt wurde – oder warum nicht.
+- **Obergrenze:** Von selbst gedruckt werden höchstens 30 Vordrucke in einer
+  Stunde. Das Formular ist ohne Anmeldung erreichbar; darüber soll niemand
+  einen Stapel Papier auslösen. Was darüber liegt, bleibt in der Liste und
+  lässt sich von Hand drucken. Eine doppelt getippte Meldung wird nicht
+  zweimal gedruckt.
+- **Liste neu senden:** Der Knopf neben dem QR-Code schickt die
+  Fahrzeugliste noch einmal an den Connector – etwa, wenn sie dort verloren
+  ging. Zugang und Schlüssel bleiben; der QR-Code muss nicht getauscht
+  werden.
+- Gedruckt wird nur im eigenen Netz, ohne Weiterleitungen; der Drucker
+  bekommt das PDF, wie es ist. Am Connector ändert sich nichts.
+- Wanderung 120: `gedruckt_am` und `druck_fehler` an `einweisungen`.
+
 ## 2.1.100.2
 
 - **Fehler behoben – Einweisungen: Vordruck ließ sich nicht öffnen.** Ein

@@ -23,6 +23,8 @@ declare(strict_types=1);
 const EINWEISUNG_INTERVALL_MINUTEN = 5;
 /** Dieselbe Meldung noch einmal (doppelt getippt) zählt innerhalb dieser Zeit nicht neu (Sekunden) */
 const EINWEISUNG_DOPPELT_SEK = 600;
+/** Mehr Vordrucke druckt die App in einer Stunde nicht von selbst – das Formular ist ohne Anmeldung erreichbar */
+const EINWEISUNG_DRUCK_JE_STUNDE = 30;
 
 /* ==================================================================== */
 /* Fahrzeuge und Zugang                                                  */
@@ -132,7 +134,7 @@ function einweisung_push(array $c, bool $erzwingen = false): array
 /** Meldungen abholen und übernehmen. Rückgabe: ['geholt', 'uebernommen', 'fehler'] */
 function einweisung_fetch(array $c): array
 {
-    $res = ['geholt' => 0, 'uebernommen' => 0, 'fehler' => 0];
+    $res = ['geholt' => 0, 'uebernommen' => 0, 'fehler' => 0, 'gedruckt' => 0];
     if (!connector_taugt($c, 'einweisung')) {
         return $res;
     }
@@ -162,8 +164,13 @@ function einweisung_fetch(array $c): array
             $res['fehler']++;
             continue;
         }
-        einweisung_ablegen($satz);
+        $neu = false;
+        $id = einweisung_ablegen($satz, $neu);
         $res['uebernommen']++;
+        // Nur eine wirklich neue Meldung geht von selbst auf den Drucker – eine doppelt getippte nicht noch einmal
+        if ($neu && einweisung_auto_druck() && einweisung_auto_drucken($id)) {
+            $res['gedruckt']++;
+        }
     }
     return $res;
 }
@@ -171,7 +178,7 @@ function einweisung_fetch(array $c): array
 /** Anmelden und abholen bei allen Connectoren für die Einweisung */
 function einweisung_sync(): array
 {
-    $res = ['connectoren' => 0, 'gesendet' => 0, 'geholt' => 0, 'uebernommen' => 0, 'fehler' => 0];
+    $res = ['connectoren' => 0, 'gesendet' => 0, 'geholt' => 0, 'uebernommen' => 0, 'fehler' => 0, 'gedruckt' => 0];
     foreach (connector_liste('einweisung') as $c) {
         $res['connectoren']++;
         $res['gesendet'] += einweisung_push($c)['gesendet'] ? 1 : 0;
@@ -230,9 +237,13 @@ function einweisung_meldung_pruefen(array $daten, array $fahrzeuge, int $ts, ?in
     return ['helfer' => $helfer, 'einweiser' => $einweiser, 'fahrzeuge' => array_values($gewaehlt), 'gemeldet_am' => date('Y-m-d H:i:s', $ts > 0 ? $ts : time())];
 }
 
-/** Datensatz ablegen. Dieselbe Meldung kurz hintereinander (doppelt getippt) wird nicht noch einmal angelegt. Rückgabe: id. */
-function einweisung_ablegen(array $satz): int
+/**
+ * Datensatz ablegen. Dieselbe Meldung kurz hintereinander (doppelt getippt) wird nicht noch einmal
+ * angelegt – $neu sagt, ob ein Datensatz entstanden ist. Rückgabe: id.
+ */
+function einweisung_ablegen(array $satz, ?bool &$neu = null): int
 {
+    $neu = false;
     $json = (string)json_encode($satz['fahrzeuge'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $gleich = db_val('SELECT id FROM einweisungen WHERE helfer = ? AND einweiser = ? AND fahrzeuge = ? AND ABS(TIMESTAMPDIFF(SECOND, gemeldet_am, ?)) <= ? LIMIT 1',
         [$satz['helfer'], $satz['einweiser'], $json, $satz['gemeldet_am'], EINWEISUNG_DOPPELT_SEK]);
@@ -240,6 +251,7 @@ function einweisung_ablegen(array $satz): int
         return (int)$gleich;
     }
     $id = db_insert('einweisungen', ['helfer' => $satz['helfer'], 'einweiser' => $satz['einweiser'], 'fahrzeuge' => $json, 'gemeldet_am' => $satz['gemeldet_am']]);
+    $neu = true;
     audit('einweisung.gemeldet', 'einweisung', $id, $satz['helfer'] . ' · ' . count($satz['fahrzeuge']) . ' Fahrzeug(e)');
     return $id;
 }
@@ -273,6 +285,81 @@ function einweisung_delete(array $e): void
 {
     db_exec('DELETE FROM einweisungen WHERE id = ?', [(int)$e['id']]);
     audit('einweisung.geloescht', 'einweisung', (int)$e['id'], (string)$e['helfer']);
+}
+
+/* ==================================================================== */
+/* Drucken                                                               */
+/* ==================================================================== */
+
+/** Die eingetragene Adresse des Druckers – oder leer */
+function einweisung_drucker_url(): string
+{
+    return trim(state_get('einweisung_drucker_url', ''));
+}
+
+/** Sollen neue Meldungen von selbst gedruckt werden? Nur mit eingetragenem Drucker. */
+function einweisung_auto_druck(): bool
+{
+    return state_get('einweisung_auto_druck', '0') === '1' && einweisung_drucker_url() !== '';
+}
+
+/** Drucker und Schalter speichern. Eine leere Adresse schaltet das Drucken ab. Rückgabe: Fehlertext oder null. */
+function einweisung_drucker_speichern(string $url, bool $auto): ?string
+{
+    $url = trim($url);
+    if ($url !== '' && isset(($adresse = ipp_adresse($url))['fehler'])) {
+        return $adresse['fehler'];
+    }
+    state_save('einweisung_drucker_url', $url);
+    state_save('einweisung_auto_druck', $auto && $url !== '' ? '1' : '0');
+    audit('einweisung.drucker', 'einweisung', null, $url === '' ? 'kein Drucker' : $url . ($auto ? ' · druckt von selbst' : ''));
+    return null;
+}
+
+/** Den Vordruck einer Einweisung drucken und das Ergebnis am Datensatz festhalten. Rückgabe: ['ok', 'fehler'] */
+function einweisung_drucken(array $e): array
+{
+    $url = einweisung_drucker_url();
+    if ($url === '') {
+        return ['ok' => false, 'fehler' => 'Es ist kein Drucker eingetragen.'];
+    }
+    $res = ipp_drucken($url, einweisung_pdf($e), 'Einweisung ' . (string)$e['helfer']);
+    db_update('einweisungen', $res['ok']
+        ? ['gedruckt_am' => date('Y-m-d H:i:s'), 'druck_fehler' => '']
+        : ['druck_fehler' => mb_substr($res['fehler'], 0, 255)], 'id = ?', [(int)$e['id']]);
+    return ['ok' => $res['ok'], 'fehler' => $res['fehler']];
+}
+
+/**
+ * Eine neue Meldung von selbst drucken – bis zur Obergrenze je Stunde. Darüber bleibt der Vordruck
+ * ungedruckt und lässt sich von Hand drucken: Das Formular ist ohne Anmeldung erreichbar, und niemand
+ * soll darüber einen Stapel Papier auslösen. Rückgabe: gedruckt?
+ */
+function einweisung_auto_drucken(int $id): bool
+{
+    $e = einweisung_find($id);
+    if (!$e) {
+        return false;
+    }
+    $zuletzt = (int)db_val('SELECT COUNT(*) FROM einweisungen WHERE gedruckt_am >= ?', [date('Y-m-d H:i:s', time() - 3600)], 0);
+    if ($zuletzt >= EINWEISUNG_DRUCK_JE_STUNDE) {
+        db_update('einweisungen', ['druck_fehler' => sprintf('Nicht von selbst gedruckt: schon %d Ausdrucke in der letzten Stunde.', $zuletzt)], 'id = ?', [$id]);
+        return false;
+    }
+    return einweisung_drucken($e)['ok'];
+}
+
+/** Eine Seite zum Ausprobieren des Druckers. Reine Funktion bis auf den Namen des Ortsverbands. */
+function einweisung_testseite_pdf(?int $jetzt = null): string
+{
+    $pdf = new OvbPdf('Testseite', 'OV-Multitool', $jetzt);
+    $pdf->titel('Testseite');
+    $pdf->absatz(trim((string)setting('ov_name', '')), false, 0.0, true);
+    $pdf->abstand(10);
+    $pdf->absatz('Diese Seite kommt aus OV-Multitool. Wenn sie lesbar aus dem Drucker kommt – mit Umlauten: ä ö ü ß –, '
+        . 'ist der Drucker für die Vordrucke der Einweisungen richtig eingetragen.');
+    $pdf->schluessel('Gedruckt am', date('d.m.Y H:i', $jetzt ?? time()), 120.0);
+    return $pdf->ausgabe();
 }
 
 /* ==================================================================== */

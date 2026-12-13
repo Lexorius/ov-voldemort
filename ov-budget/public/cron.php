@@ -152,8 +152,8 @@ $abrufe = [
             return [];
         }
         return [['status' => $res['fehler'] ? 'fehler' : 'ok', 'message' => sprintf(
-            'QR: %d Einweisung(en) geholt, %d übernommen%s', $res['geholt'], $res['uebernommen'],
-            $res['fehler'] ? ', ' . $res['fehler'] . ' unbrauchbar' : '')]];
+            'QR: %d Einweisung(en) geholt, %d übernommen%s%s', $res['geholt'], $res['uebernommen'],
+            $res['fehler'] ? ', ' . $res['fehler'] . ' unbrauchbar' : '', $res['gedruckt'] ? ', ' . $res['gedruckt'] . ' gedruckt' : '')]];
     },
     'Newsletter' => static function (): array {
         $aus = [];

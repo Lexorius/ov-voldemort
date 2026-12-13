@@ -3236,6 +3236,14 @@ SQL);
         $say('Tabelle einweisungen angelegt.');
     }
     $merken('119_einweisung');
+
+    /* ---------- 120: Vordruck der Einweisung auf einem IPP-Drucker ausgeben ---------- */
+    if (ovb_table_exists($pdo, 'einweisungen') && !ovb_column_exists($pdo, 'einweisungen', 'gedruckt_am')) {
+        $pdo->exec("ALTER TABLE einweisungen
+            ADD COLUMN gedruckt_am DATETIME NULL AFTER gemeldet_am,
+            ADD COLUMN druck_fehler VARCHAR(255) NOT NULL DEFAULT '' AFTER gedruckt_am");
+    }
+    $merken('120_einweisung_druck');
 }
 
 /**
