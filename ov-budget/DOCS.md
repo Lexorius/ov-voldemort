@@ -1,7 +1,10 @@
 # OV-Multitool
 
-Verwaltung für einen THW-Ortsverband: Wünsche und Budget, Aufgaben, Kontakte,
-Besprechungen und Fahrzeugakten – mit Anbindung an Stein.APP und Divera 24/7.
+Verwaltung für einen THW-Ortsverband: Einsätze mit Lagekarten, Wünsche, Budget
+und Aufgaben, Kalender, Besprechungen, Veranstaltungen und Abstimmungen,
+Kontakte und Newsletter, Fahrzeugakten, technisches Material, Funkgeräte und
+Karten, Unterkunft mit Zählern und Getränken, Dateiablage – mit Anbindung an
+Stein.APP, Divera 24/7 und Home Assistant.
 Das Add-on bringt **alles mit** – Datenbank, Webserver und Anwendung stecken im
 Container. Weitere Add-ons sind nicht nötig.
 

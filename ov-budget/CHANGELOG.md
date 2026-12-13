@@ -1,5 +1,14 @@
 # Änderungsverlauf
 
+## 2.1.101.2
+
+- **Beschreibung nachgezogen:** Die Kurzbeschreibung des Add-ons und die
+  Einleitung der Dokumentation nennen wieder alle Module – neu dabei
+  Kalender, THW-Kontakte, technisches Material, STAN, Unterkunft mit
+  Standorten und Zählern, Dateiablage, die Belegliste im Budget und die
+  Einweisung per QR-Code. „Verbrauch" stand doppelt. An der Anwendung und am
+  Connector ändert sich nichts.
+
 ## 2.1.101.1
 
 Mit dieser Fassung gehört **Connector 1.10.1** – bitte die Dateien des

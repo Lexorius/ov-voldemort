@@ -6,14 +6,15 @@
 name: OV-Multitool
 # Der Slug bleibt: Home Assistant kennt das Add-on daran, mit ihm bleiben die Daten.
 slug: ov_budget
-version: "2.1.101.1"
+version: "2.1.101.2"
 description: >-
   Das Werkzeug für den THW-Ortsverband: Einsätze mit Einsatzauftrag (Fb Fü 3)
-  und Lagekarten, Wünsche und Budget, Aufgaben, Kontakte, Besprechungen mit
-  Protokoll per E-Mail, Veranstaltungen, Abstimmungen, Getränke, interner
-  Newsletter, Fahrzeugakten mit Tanken und Verbrauch, Funkgeräte, SIM-Karten,
-  Tankkarten und Verbrauch – mit Stein.APP-, Divera-24/7- und
-  Home-Assistant-Anbindung.
+  und Lagekarten; Wünsche, Budget mit Belegliste und Aufgaben; Kalender,
+  Besprechungen mit Protokoll per E-Mail, Veranstaltungen und Abstimmungen;
+  Kontakte, THW-Kontakte und interner Newsletter; Fahrzeugakten mit Tanken
+  und Einweisung per QR-Code, technisches Material, Funkgeräte, SIM- und
+  Tankkarten, STAN; Unterkunft mit Standorten, Zählern und Getränken;
+  Dateiablage – mit Stein.APP-, Divera-24/7- und Home-Assistant-Anbindung.
   Eigene Datenbank inklusive. Früher OV-Budget.
 url: https://github.com/Lexorius/ov-voldemort
 arch:
