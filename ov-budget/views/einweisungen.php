@@ -1,5 +1,7 @@
 <?php
 /** @var ?array $connector @var array $fahrzeuge @var string $qrAdresse @var array $einweisungen */
+// Das Layout lädt die Skripte, die den QR-Code zeichnen, nur auf Wunsch
+$GLOBALS['ovb_qr_js'] = $qrAdresse !== '';
 ?>
 <div class="pagehead">
   <div>

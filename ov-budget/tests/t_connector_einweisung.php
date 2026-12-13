@@ -218,12 +218,16 @@ $check('Fahrzeugtext: mit Hersteller und Typ, sonst nur die Bezeichnung; kaputte
 
 /* ---------- Ansichten ---------- */
 $seite = render_partial('einweisungen', ['connector' => $con, 'fahrzeuge' => $fahrzeuge, 'qrAdresse' => $adresse, 'einweisungen' => [$e]]);
+$qrSkripte = $GLOBALS['ovb_qr_js'] ?? null;
 $check('Seite: QR-Code mit Erneuern, Fahrzeuge im Formular (maskiert), Abholen', str_contains($seite, 'class="qr-block" data-qr="' . e($adresse) . '"') && str_contains($seite, 'name="action" value="code_neu"')
     && str_contains($seite, 'Radlader &lt;Öl&gt;') && !str_contains($seite, '<Öl>') && str_contains($seite, 'GKW 1</a> – MAN TGM 18.290') && str_contains($seite, 'name="action" value="abholen"'));
 $check('Seite: gemeldete Einweisung mit Vordruck als PDF und Löschen', str_contains($seite, 'Clara Probe') && str_contains($seite, 'Dieter Zeiger') && str_contains($seite, 'p=einweisung_pdf&amp;id=41')
     && str_contains($seite, 'name="action" value="loeschen"') && str_contains($seite, 'name="id" value="41"') && str_contains($seite, '13.12.2026 18:30'));
 $ohneCon = render_partial('einweisungen', ['connector' => null, 'fahrzeuge' => $fahrzeuge, 'qrAdresse' => '', 'einweisungen' => []]);
 $ohneFz = render_partial('einweisungen', ['connector' => $con, 'fahrzeuge' => [], 'qrAdresse' => '', 'einweisungen' => []]);
+$layout = $lies('views/layout.php');
+$check('Seite mit QR-Code fordert die Skripte an, die ihn zeichnen – ohne Code nicht; das Layout lädt sie nur auf Wunsch', $qrSkripte === true && ($GLOBALS['ovb_qr_js'] ?? null) === false
+    && str_contains($layout, "!empty(\$GLOBALS['ovb_qr_js'])") && str_contains($layout, 'js/qr-zeichnen.js') && str_contains($seite, 'id="qr-bild"') && str_contains($seite, 'id="qr-drucken"'));
 $check('Seite ohne Connector oder ohne Fahrzeuge: sagt, was fehlt, zeigt keinen Code', str_contains($ohneCon, 'braucht es einen <strong>Connector</strong>') && !str_contains($ohneCon, 'qr-block') && !str_contains($ohneCon, 'value="abholen"')
     && str_contains($ohneFz, 'Benötigt Einweisung') && !str_contains($ohneFz, 'qr-block') && str_contains($ohneFz, 'Noch keine Einweisung gemeldet'));
 

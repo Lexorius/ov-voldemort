@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## 2.1.100.1
+
+- **Fehler behoben – Einweisungen: QR-Code fehlte.** Unter *Fahrzeuge →
+  Einweisungen* blieb das Feld für den QR-Code leer: Die Seite hat die
+  Skripte nicht angefordert, die ihn zeichnen. Jetzt erscheint der Code,
+  und *Drucken* und *QR als Bild* funktionieren. Am Connector ändert sich
+  nichts.
+
 ## 2.1.100.0
 
 Mit dieser Fassung gehört **Connector 1.10.0** – bitte die Dateien des
