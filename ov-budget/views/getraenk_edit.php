@@ -47,6 +47,10 @@ $isNew = empty($getraenk['id']);
         <input type="text" inputmode="decimal" id="preis" name="preis" value="<?= e((string)$getraenk['preis']) ?>" placeholder="0,00">
       </div>
       <div class="field">
+        <label for="strichpreis">Preis je Flasche <span class="muted">(für die Strichliste)</span></label>
+        <input type="text" inputmode="decimal" id="strichpreis" name="strichpreis" value="<?= e((string)($getraenk['strichpreis'] ?? '')) ?>" placeholder="0,00">
+      </div>
+      <div class="field">
         <label for="mindestbestand">Mindestbestand <span class="muted">(Gebinde, alle Plätze zusammen)</span></label>
         <input type="number" id="mindestbestand" name="mindestbestand" min="0" max="9999" value="<?= (int)$getraenk['mindestbestand'] ?>">
       </div>

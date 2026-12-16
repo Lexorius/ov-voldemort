@@ -391,8 +391,8 @@ sie enthalten.
 * **Protokoll per E-Mail** – das Besprechungsprotokoll als PDF an Kontakte
   oder ganze Verteiler aus dem Kontaktmodul, siehe den eigenen Abschnitt.
 * **Getränke** – Lieferanten, Getränkearten, Lager je Stell- und
-  Lagerplatz, „ist leer" per QR-Code über den Connector, Bestellungen per
-  E-Mail nach Prüfung, Rechnung als Ausgabe ins Budget – siehe den eigenen
+  Lagerplatz, „ist leer" per QR-Code über den Connector, Strichliste mit
+  NFC-Tags, Bestellungen per E-Mail nach Prüfung, Rechnung als Ausgabe ins Budget – siehe den eigenen
   Abschnitt unten.
 * **Abstimmungen** – Umfragen mit einer oder mehreren Seiten, hier
   zusammengeklickt und über den Connector im Netz; QR-Code zum Scannen und
@@ -2160,6 +2160,43 @@ Meldung wird im Browser verschlüsselt; der Connector kennt nur die
 Getränkenamen, nicht den Platz und nicht die Meldung. *Leer* setzt den
 Bestand am Platz auf null, eine Zahl ist eine Inventur, *reicht noch*
 erledigt offene Meldungen. Alles Offene steht unter **Bedarf**.
+
+**Strichliste.** *Getränke → Strichliste* ersetzt den Zettel am
+Kühlschrank: je Person und Getränk die offenen Striche mit Betrag. Der
+*Preis je Flasche* steht am Getränk; jeder Strich merkt sich den Preis, der
+beim Abholen galt. *Bezahlt* erledigt die Striche, die gerade auf dem Schirm
+stehen. Das Lager zählt Kästen und bleibt von der Strichliste unberührt, und
+im Budget entsteht keine Buchung.
+
+*Einrichten:* Am Lagerplatz muss ein QR-Code erzeugt sein (siehe oben) –
+derselbe Zugang gilt für die Strichliste. Den Code auf der Seite
+*Strichliste* mit einem Android-Handy in Chrome öffnen, *NFC-Tags
+beschreiben* aufklappen, das Getränk antippen und das Handy an den Tag
+halten. Es gibt **einen Tag je Getränk**, nicht je Person; kleine Tags
+(NTAG213) reichen. Ein iPhone kann auf Webseiten keine Tags beschreiben:
+Dafür stehen die Adressen auf der Seite, zum Beispiel für das Programm „NFC
+Tools". Damit niemand die Tags überschreibt, kann man sie mit so einem
+Programm sperren – endgültig. Wird der QR-Code des Platzes neu erzeugt,
+müssen auch seine Tags neu beschrieben werden.
+
+*Benutzen:* Handy an den Tag halten. Android öffnet die Seite von selbst, auf
+dem iPhone tippt man den Hinweis am oberen Rand an. Beim ersten Mal fragt die
+Seite den Namen, danach macht jedes Antippen von selbst einen Strich.
+*Rückgängig* nimmt ihn zurück. Hält man denselben Tag innerhalb von 15
+Sekunden noch einmal dran, fragt die Seite nach; Neuladen macht keinen
+weiteren Strich. Im privaten Modus des Browsers und nach dem Löschen der
+Cookies fragt sie den Namen neu.
+
+*Namen:* Groß- und Kleinschreibung spielt keine Rolle. Passt der Name zu
+niemandem auf der Liste, zählt der Strich trotzdem und steht unter *Neue
+Namen*. Die Leitung übernimmt den Namen als neue Person oder ordnet ihn einer
+vorhandenen zu; weitere Striche landen dann gleich dort. Geprüft wird der Name
+nicht – wer am Kühlschrank steht, kann wie beim Zettel auch für andere einen
+Strich machen.
+
+*Was der Connector erfährt:* die Namen der Getränke, mehr nicht. Der Strich
+kommt verschlüsselt an, und auch der Name im Cookie ist Geheimtext – der
+Schlüssel steht im Tag hinter dem `#` und erreicht den Server nie.
 
 **Absender.** Bestellt wird im Namen des Ortsverbands, des Helfervereins
 oder der Regionalstelle: Unter *Absender* stehen Name, Rechnungsanschrift,

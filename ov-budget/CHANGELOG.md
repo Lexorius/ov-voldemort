@@ -1,5 +1,41 @@
 # Änderungsverlauf
 
+## 2.1.103.0
+
+Mit dieser Fassung gehört **Connector 1.11.0** – bitte die Dateien des
+Connectors hochladen (neu: `src/seite_strich.php`, `public/assets/strich.js`;
+geändert: `src/connector.php`, `public/index.php`, `manifest.json`). Ohne sie
+antworten die NFC-Tags nicht.
+
+- **Getränke: Strichliste.** Unter *Getränke → Strichliste* steht, wer wie
+  viele Flaschen offen hat – je Person und Getränk, mit Betrag. *Bezahlt*
+  erledigt genau die Striche, die auf dem Schirm standen; was inzwischen
+  dazukam, bleibt offen. Striche lassen sich auch von Hand eintragen (etwa
+  vom Papierzettel) und einzeln entfernen. Führen darf die Liste, wer
+  Getränke verwaltet.
+- **Preis je Flasche** steht als neues Feld am Getränk. Jeder Strich merkt
+  sich den Preis, der beim Abholen galt; eine spätere Änderung gilt nur für
+  neue Striche.
+- **Striche per NFC.** Ein Tag je Getränk am Kühlschrank: Handy dranhalten,
+  und der Strich ist gemacht. Beim ersten Mal fragt die Seite den Namen und
+  merkt ihn sich auf dem Handy. Ein Tipp nimmt den Strich zurück. Derselbe
+  Tag zweimal kurz nacheinander fragt nach, Neuladen der Seite macht keinen
+  weiteren Strich. Ohne NFC geht es über einen QR-Code mit Auswahl.
+- **NFC-Tags beschreiben** geht direkt auf der Seite des Connectors, mit
+  Chrome auf einem Android-Handy. Für andere Programme stehen die Adressen
+  unter *Getränke → Strichliste*.
+- **Neue Namen** vom Handy zählen gleich mit und warten auf die Leitung: als
+  neue Person übernehmen oder einer vorhandenen zuordnen. Die Zuordnung
+  bleibt gemerkt und lässt sich wieder trennen.
+- Der Name liegt auf dem Handy in einem Cookie, verschlüsselt. Der Schlüssel
+  steht im Tag hinter dem `#`; der Connector erfährt weder Namen noch
+  Getränk.
+- Der Zugang ist derselbe wie beim QR-Code „ist leer" des Lagerplatzes: Wird
+  der neu erzeugt, müssen auch die Tags dieses Platzes neu beschrieben
+  werden. Der Lagerbestand bleibt von der Strichliste unberührt.
+- Connector: je Lagerplatz jetzt bis zu 300 Meldungen in der Stunde
+  (bisher 60), weil die Striche mitzählen.
+
 ## 2.1.102.0
 
 - **Fahrzeuge: mehrere auf einmal bearbeiten.** Über der Fahrzeugliste steht

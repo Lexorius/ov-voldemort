@@ -12,7 +12,7 @@ declare(strict_types=1);
  *   Bestand         – "ist am Lagerort" für Funkgeräte und ganze Gruppen
  *   Zähler          – Zählerstände für Strom, Gas und Wasser
  *   Abstimmungen    – Umfragen mit einer oder mehreren Seiten, Antworten verschlüsselt
- *   Getränke        – „ist leer" oder „wird knapp" vom QR-Code am Lagerplatz
+ *   Getränke        – „ist leer" oder „wird knapp" vom QR-Code am Lagerplatz; Strichliste per NFC-Tag
  *   Newsletter      – der Abmeldelink: wer nichts mehr bekommen will, landet auf einer Sperrliste
  *   Einweisung      – Formular „Einweisung in Fahrzeuge" vom QR-Code in der Fahrzeughalle
  *
@@ -36,13 +36,15 @@ declare(strict_types=1);
  * 1d. Die Fahrzeuge der Einweisung kennt er nicht, obwohl das Formular sie zeigt: Die Liste liegt
  *    hier als Geheimtext. Der Schlüssel steht im QR-Code hinter dem # und erreicht den Server nie;
  *    erst der Browser entschlüsselt.
+ * 1e. Wer auf der Strichliste steht, weiß er nicht: Der Name liegt im Cookie des Handys, aber nur als
+ *    Geheimtext; der Schlüssel steht im NFC-Tag hinter dem #. Der Strich kommt verschlüsselt an.
  * 2. Er redet nur mit einem gekoppelten OV-Multitool. Die Kopplung passiert
  *    einmalig mit einem Code, danach ist jede Anfrage signiert.
  *
  * Gespeichert wird in Dateien unterhalb von daten/ – keine Datenbank nötig.
  */
 
-const CON_VERSION = '1.10.1';
+const CON_VERSION = '1.11.0';
 
 /** Höchstalter einer signierten Anfrage in Sekunden (gegen Wiedereinspielen) */
 const CON_ZEITFENSTER = 300;
@@ -70,8 +72,11 @@ const CON_LIMIT_UMFRAGE = 300;
 const CON_MAX_ANTWORT = 16384;
 /** Was eine Frage sein kann */
 const CON_UMFRAGE_TYPEN = ['einfach', 'mehrfach', 'skala', 'janein', 'text', 'hinweis'];
-/** Getränkemeldungen je Lagerplatz und Stunde */
-const CON_LIMIT_GETRAENKE = 60;
+/** Getränkemeldungen je Lagerplatz und Stunde – Striche zählen mit, und nach dem Dienst haben alle Durst */
+const CON_LIMIT_GETRAENKE = 300;
+/** Cookie der Strichliste: der Name als Geheimtext. Länger als 400 Tage hebt kein Browser ein Cookie auf. */
+const CON_STRICH_COOKIE = 'ovb_strich';
+const CON_STRICH_COOKIE_TAGE = 400;
 /** Was eine Getränkemeldung sagen kann */
 const CON_GETRAENKE_STAND = ['leer', 'knapp', 'ok'];
 /** Einweisungen je Zugang und Stunde – nach einer Ausbildung melden viele kurz nacheinander */
@@ -1226,6 +1231,24 @@ function con_getraenkemeldung_ablegen(string $token, string $inhalt): void
     }
     file_put_contents($ordner . '/' . sprintf('%d-%s.json', time(), bin2hex(random_bytes(5))),
         json_encode(['ts' => time(), 'daten' => $inhalt], JSON_UNESCAPED_SLASHES));
+}
+
+/** Ist das ein Name als Geheimtext, wie ihn der Browser schickt? Reine Funktion. */
+function con_strichname_gueltig(string $wert): bool
+{
+    return (bool)preg_match('/^[A-Za-z0-9_-]{38,400}$/D', $wert);
+}
+
+/** Den Namen der Strichliste ins Cookie legen – lesen kann ihn nur der Browser mit dem Schlüssel aus dem Tag */
+function con_strichname_merken(string $wert): void
+{
+    setcookie(CON_STRICH_COOKIE, $wert, [
+        'expires'  => time() + CON_STRICH_COOKIE_TAGE * 86400,
+        'path'     => rtrim(strtr(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php')), '\\', '/'), '/') . '/',
+        'secure'   => true,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
 }
 
 /** Getränkemeldungen abholen – gelöscht wird nach con_abgeholt() */

@@ -80,6 +80,8 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
   Preis und Mindestbestand; Bestellungen je Lieferant gebündelt
 - **Lager je Stell- und Lagerplatz** mit Zugang, Abgang und Inventur
 - **„Ist leer" per QR-Code** am Regal über den Connector, verschlüsselt
+- **Strichliste mit NFC-Tags**: ein Tag je Getränk, der Strich entsteht von
+  selbst für den Namen auf dem Handy; offene Beträge je Person, Kassieren
 - **Bestellung per E-Mail** nach Prüfung durch eine verantwortliche Person,
   Lieferung ins Lager, **Rechnung als Ausgabe ins Budget**
 
@@ -399,7 +401,7 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - Kleines PHP-Skript auf einem öffentlichen Webserver für alles, was ohne
   Anmeldung erreichbar sein muss: Einladungen, Abstimmungen, Standortmeldung,
   „Gerät ist da", Zählerstand, Getränke und Einweisung in Fahrzeuge per
-  QR-Code, Abmeldelink des Newsletters
+  QR-Code, Strichliste per NFC, Abmeldelink des Newsletters
 - Ende-zu-Ende verschlüsselt (ECDH, AES-GCM), der Connector sieht nur
   Chiffrate; die Anwendung holt die Meldungen alle zwei Minuten ab
 - **Fußzeile mit Betreiber, Impressum und Datenschutz**, aus den

@@ -54,7 +54,7 @@ function nav_module(): array
                         'darf' => can('view_newsletter')],
         'getraenke' => ['label' => (string)setting('getraenke_modul_name', 'Getränke'), 'icon' => '🥤',
                         'route' => 'getraenke',
-                        'aktiv' => ['getraenke', 'getraenk_edit', 'getraenke_lieferant_edit', 'getraenke_absender_edit', 'getraenke_bestellung', 'getraenke_bestellung_edit', 'getraenke_lager'],
+                        'aktiv' => ['getraenke', 'getraenk_edit', 'getraenke_lieferant_edit', 'getraenke_absender_edit', 'getraenke_bestellung', 'getraenke_bestellung_edit', 'getraenke_lager', 'getraenke_striche'],
                         'darf' => can('view_getraenke')],
         'standorte' => ['label' => (string)setting('standort_modul_name', 'Standorte'), 'icon' => '🏢',
                         'route' => 'standorte', 'aktiv' => ['standorte'], 'darf' => true],

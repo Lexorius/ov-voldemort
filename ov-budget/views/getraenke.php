@@ -16,6 +16,7 @@ $lieferantName = static fn(int $id): string => $id > 0 ? (string)($lieferanten[$
   <?php if ($darf): ?>
     <div class="btnrow">
       <a class="btn" href="<?= e(url('getraenke_bestellung_edit')) ?>">+ Bestellung</a>
+      <a class="btn btn--sec" href="<?= e(url('getraenke_striche')) ?>">Strichliste</a>
       <a class="btn btn--sec" href="<?= e(url('getraenk_edit')) ?>">+ Getränk</a>
       <a class="btn btn--sec" href="<?= e(url('getraenke_lieferant_edit')) ?>">+ Lieferant</a>
       <?php if ($connectoren): ?>

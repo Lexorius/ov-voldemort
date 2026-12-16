@@ -100,10 +100,10 @@
             <button class="btn btn--sec btn--sm" type="button" id="qr-laden">QR als Bild</button>
             <form method="post" action="<?= e(url('getraenke_action')) ?>" class="inline-form"><?= csrf_field() ?>
               <input type="hidden" name="action" value="qr_neu"><input type="hidden" name="standort_id" value="<?= (int)$standort['id'] ?>">
-              <button class="btn btn--sec btn--sm" type="submit" data-confirm="Neuen QR-Code erzeugen? Der bisherige gilt dann nicht mehr." data-confirm2="Bist du wirklich sicher?">Neu erzeugen</button></form>
+              <button class="btn btn--sec btn--sm" type="submit" data-confirm="Neuen QR-Code erzeugen? Der bisherige und alle NFC-Tags der Strichliste von diesem Platz gelten dann nicht mehr." data-confirm2="Bist du wirklich sicher?">Neu erzeugen</button></form>
             <form method="post" action="<?= e(url('getraenke_action')) ?>" class="inline-form"><?= csrf_field() ?>
               <input type="hidden" name="action" value="qr_weg"><input type="hidden" name="standort_id" value="<?= (int)$standort['id'] ?>">
-              <button class="btn btn--sec btn--sm" type="submit" data-confirm="QR-Code zurückziehen? Meldungen darüber werden dann nicht mehr angenommen." data-confirm2="Bist du wirklich sicher?">Zurückziehen</button></form>
+              <button class="btn btn--sec btn--sm" type="submit" data-confirm="QR-Code zurückziehen? Meldungen darüber und Striche von den NFC-Tags dieses Platzes werden dann nicht mehr angenommen." data-confirm2="Bist du wirklich sicher?">Zurückziehen</button></form>
           </div>
         <?php endif; ?>
       </div>

@@ -210,6 +210,7 @@ function getraenk_save_from_post(?array $g): array
         'flaschen'      => max(0, min(999, post_int('flaschen'))),
         'flasche'       => mb_substr(trim(post_str('flasche')), 0, 60),
         'preis'         => round(max(0.0, post_dec('preis')), 2),
+        'strichpreis'   => round(max(0.0, min(999.0, post_dec('strichpreis'))), 2),
         'mindestbestand' => max(0, min(9999, post_int('mindestbestand'))),
         'sort_order'    => post_int('sort_order'),
         'notiz'         => mb_substr(trim(post_str('notiz')), 0, 200),
@@ -226,11 +227,14 @@ function getraenk_save_from_post(?array $g): array
     return [$id, []];
 }
 
-/** Löschen – nur ohne Bestellpositionen. Rückgabe: Fehlertext oder null */
+/** Löschen – nur ohne Bestellpositionen und Striche. Rückgabe: Fehlertext oder null */
 function getraenk_delete(array $g): ?string
 {
     if ((int)db_val('SELECT COUNT(*) FROM getraenke_positionen WHERE getraenk_id = ?', [(int)$g['id']], 0) > 0) {
         return 'Dieses Getränk steht in Bestellungen – besser auf „nicht aktiv" setzen.';
+    }
+    if ((int)db_val('SELECT COUNT(*) FROM getraenke_striche WHERE getraenk_id = ?', [(int)$g['id']], 0) > 0) {
+        return 'Dieses Getränk steht auf der Strichliste – besser auf „nicht aktiv" setzen.';
     }
     db_exec('DELETE FROM getraenke_bewegungen WHERE getraenk_id = ?', [(int)$g['id']]);
     db_exec('DELETE FROM getraenke_bestand WHERE getraenk_id = ?', [(int)$g['id']]);

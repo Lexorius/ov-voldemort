@@ -1,7 +1,7 @@
 {
     "programm": "OV-Multitool-Connector",
-    "version": "1.10.1",
-    "erzeugt": "2026-12-13T01:04:41+00:00",
+    "version": "1.11.0",
+    "erzeugt": "2026-12-16T22:00:24+00:00",
     "dateien": {
         "public/.htaccess": {
             "sha256": "856b0741585483dd8d0a5ce8436fb13c66392911df9dcaadbf85bb00c7a68666",
@@ -27,6 +27,10 @@
             "sha256": "a17b2e2cb3bb7d0ed69144cae5b15b928d252fd766f37eaf44470744b225b169",
             "bytes": 7420
         },
+        "public/assets/strich.js": {
+            "sha256": "fa8f357f4ae2531c48e944a266f753df28a8a7e15a232ae2484ffe54c30d4cc2",
+            "bytes": 13139
+        },
         "public/assets/umfrage.js": {
             "sha256": "b17a5c56f78b4312ef3685fae90fd2cf61d7dab2e3d7156947e81b73cd27385e",
             "bytes": 8624
@@ -36,12 +40,12 @@
             "bytes": 5440
         },
         "public/index.php": {
-            "sha256": "14a579242b545a928ba1f591188518490c74be4cfbaa15750501b2bb67298dbc",
-            "bytes": 25502
+            "sha256": "5a7cf2f81831c036cc93cf81f5185c34040b1dce2dca83287336d4ec555008d6",
+            "bytes": 27443
         },
         "src/connector.php": {
-            "sha256": "fb0cfc1d038631df6c35ba1eb896ae1d6147e28c06d1fb1fd7ecf72725a820fb",
-            "bytes": 64217
+            "sha256": "8076f55d410a56a8516234a3edfa6e697ca4a94b8c04f60220e30a9f3602e366",
+            "bytes": 65392
         },
         "src/fuss.php": {
             "sha256": "e4e80039b3ad186c38d45ea76f0c837c81c712e252a71f9ceb034f6f706ded06",
@@ -74,6 +78,10 @@
         "src/seite_start.php": {
             "sha256": "9b8b7508696d50cc46a27be01e1a7eed6e62704f17835366b41f4586cd8af568",
             "bytes": 3472
+        },
+        "src/seite_strich.php": {
+            "sha256": "cbfc5d1531d5a16e848e0d4369c8eafb51a4c60aefcdf46ac92fb24d88c3f81e",
+            "bytes": 5833
         },
         "src/seite_umfrage.php": {
             "sha256": "872e07dc29adba29c6004a6f497c15db01bd85563b66a677c60fdd08f5b63501",

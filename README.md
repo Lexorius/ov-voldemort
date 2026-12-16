@@ -136,7 +136,8 @@ Connector braucht beim Hoster 8.4.28 oder neuer.
   oder am Ende, optional von der KI zusammengefasst).
 * **Getränke** – Lieferanten und Getränkearten (Wasser, Schorle, Cola-Mix),
   Lager je Stell- und Lagerplatz mit Zugang, Abgang und Inventur,
-  **„ist leer" per QR-Code** über den Connector, Bedarf je Lieferant,
+  **„ist leer" per QR-Code** über den Connector, **Strichliste mit
+  NFC-Tags**, Bedarf je Lieferant,
   Bestellung als Entwurf, nach dem Prüfen **per E-Mail an den Lieferanten**,
   Lieferung ins Lager, **Rechnung als Ausgabe ins Budget**.
 * **E-Mail-Versand** – Postausgang über einen SMTP-Server (STARTTLS oder
@@ -576,7 +577,7 @@ Unter *Verwaltung → Connectoren* lassen sich beliebig viele anlegen. Jeder
 bekommt eine eigene Kopplung und trägt, wofür er zuständig ist: **Fahrzeuge**
 (Standort per QR-Code), **Veranstaltungen** (Einladungen), **Bestand** („Gerät
 ist da"), **Zähler** (Stand per QR-Code), **Abstimmungen** (Umfragen),
-**Getränke** („ist leer"), **Newsletter** (Abmeldelink), **Einweisung**
+**Getränke** („ist leer", Strichliste), **Newsletter** (Abmeldelink), **Einweisung**
 (Formular für die Einweisung in Fahrzeuge) – auch mehreres zugleich.
 
 ### Standortmeldung per QR-Code
@@ -648,6 +649,11 @@ Seite zeigt die Getränke; wer vorbeikommt, tippt *leer*, *wird knapp* oder
 nur die Getränkenamen – nicht den Platz (steht im Anker der Adresse) und
 nicht die Meldung (verschlüsselt, nach dem Abholen gelöscht). Im Multitool
 wird daraus Bedarf und Bestand; mehr im Abschnitt [Getränke](#getränke).
+
+Über denselben Zugang läuft die **Strichliste**: ein NFC-Tag je Getränk,
+Handy dranhalten, und der Strich ist gemacht. Der Name steht verschlüsselt in
+einem Cookie auf dem Handy; den Schlüssel trägt nur der Tag. Die Tags
+beschreibt man auf derselben Seite mit Chrome auf einem Android-Handy.
 
 ### Abstimmungen über den Connector
 
@@ -731,6 +737,9 @@ Lagerplatz und die Bestellungen bis zur Rechnung.
   Mindestbestand liegt.
 * **„Ist leer" per QR-Code** – je Lagerplatz ein Code über den Connector;
   *leer* setzt den Bestand auf null, eine Zahl ist eine Inventur.
+* **Strichliste** – ein NFC-Tag je Getränk (oder ein QR-Code mit Auswahl),
+  Preis je Flasche, offene Striche und Beträge je Person, *Bezahlt* zum
+  Kassieren. Neue Namen ordnet die Leitung einmal zu.
 * **Bedarf und Bestellung** – aus Meldungen und Mindestbestand ein
   Vorschlag je Lieferant, als Entwurf angelegt, von einer verantwortlichen
   Person geprüft und erst dann **per E-Mail** an den Lieferanten geschickt

@@ -18,6 +18,10 @@ Aufgaben:
 * **Getränke** – „ist leer" oder „wird knapp". Am Lagerplatz oder Kühlschrank
   hängt ein QR-Code; die Seite listet die Getränke, ein Tipp meldet den
   Stand, wahlweise mit der Zahl der Kästen, die noch da sind.
+* **Strichliste** – ein NFC-Tag je Getränk am Kühlschrank. Handy dranhalten,
+  und der Strich entsteht von selbst für den Namen, der auf dem Handy
+  hinterlegt ist. Auf derselben Seite lassen sich die Tags beschreiben
+  (Chrome auf Android).
 * **Einweisung** – Einweisung in Fahrzeuge melden. In der Fahrzeughalle hängt
   ein QR-Code; die Seite fragt den Namen, den Einweisenden und die Fahrzeuge
   ab. Daraus entsteht in OV-Multitool der Vordruck für die Helferakte.
@@ -59,6 +63,10 @@ Er weiß auch **nicht, um wen es geht**:
 * **Getränke:** Je Zugang nur die Prüfsumme und die Namen der Getränke mit
   Gebinde – die Seite muss „Wasser · Kasten" schreiben können. Welcher
   Lagerplatz es ist, steht im Anker der Adresse; die Meldungen sind
+  verschlüsselt.
+* **Strichliste:** Der Name liegt im Cookie des Handys (`ovb_strich`, 400
+  Tage), aber nur als Geheimtext. Der Schlüssel steht im NFC-Tag hinter dem
+  `#` und erreicht den Server nie. Wer wofür einen Strich macht, ist
   verschlüsselt.
 * **Einweisung:** Die Fahrzeugliste (Bezeichnung, Hersteller, Typ) liegt hier
   nur als Geheimtext. Der Schlüssel steht im QR-Code hinter dem `#` und
@@ -266,7 +274,7 @@ connector/
 │   ├── .htaccess      kurze Einladungsadressen (Apache)
 │   └── assets/        Skripte der Seiten – verschlüsseln im Browser:
 │                      melden.js, einladung.js, bestand.js, zaehler.js,
-│                      umfrage.js, getraenke.js, einweisung.js
+│                      umfrage.js, getraenke.js, strich.js, einweisung.js
 ├── src/
 │   ├── connector.php  Ablage, Kopplung, Signaturen, Begrenzungen
 │   ├── seite_start.php       Feld für den Einladungscode
@@ -276,6 +284,7 @@ connector/
 │   ├── seite_zaehler.php     "Zählerstand melden"
 │   ├── seite_umfrage.php     Abstimmung
 │   ├── seite_getraenke.php   "ist leer" am Lagerplatz
+│   ├── seite_strich.php      Strichliste hinter dem NFC-Tag
 │   ├── seite_einweisung.php  Einweisung in Fahrzeuge melden
 │   ├── seite_abmelden.php    Abmeldung vom Newsletter
 │   └── fuss.php              Betreiber, Impressum, Datenschutz

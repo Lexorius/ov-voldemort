@@ -40,7 +40,7 @@ const CONNECTOR_ZWECKE = [
     'bestand'         => 'Funkgeräte: „ist am Lagerort" per QR-Code',
     'verbrauch'       => 'Zähler: Zählerstand ablesen per QR-Code',
     'umfragen'        => 'Abstimmungen: Umfragen mit verschlüsselten Antworten',
-    'getraenke'       => 'Getränke: „ist leer" per QR-Code am Lagerplatz',
+    'getraenke'       => 'Getränke: „ist leer" und Strichliste per QR-Code oder NFC',
     'newsletter'      => 'Newsletter: Abmeldelink und Sperrliste',
     'einweisung'      => 'Fahrzeuge: Einweisung melden per QR-Code',
 ];
@@ -1372,9 +1372,14 @@ function connector_fetch_getraenke(array $c): array
             continue;
         }
         try {
-            $daten = connector_entschluesseln((string)($m['daten'] ?? ''), (string)$c['pem'], ['meldungen']);
+            $daten = connector_entschluesseln((string)($m['daten'] ?? ''), (string)$c['pem'], []);
         } catch (Throwable $ex) {
             $res['fehler']++;
+            continue;
+        }
+        // Striche: Es zählt, wann der Connector sie bekam – sie sollen auch nach einem Ausfall noch gelten
+        if (isset($daten['strich']) || isset($daten['storno'])) {
+            $res[strich_meldung_anwenden($standort, $daten, (int)($m['ts'] ?? time())) ? 'uebernommen' : 'fehler']++;
             continue;
         }
         $gemeldet = (int)($daten['zeit'] ?? 0);

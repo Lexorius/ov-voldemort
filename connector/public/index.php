@@ -29,6 +29,9 @@ declare(strict_types=1);
  *   ?p=umfrage_abholen      Antworten abholen (POST, signiert)
  *   ?p=getraenke&t=<Zugang> Seite „Getränke melden" (QR am Lagerplatz)
  *   ?p=getraenkemeldung     Meldung dazu (POST, verschlüsselt)
+ *   ?p=strich&t=<Zugang>    Strichliste (NFC-Tag am Kühlschrank); mit &d=<Getränk> entsteht der Strich von selbst.
+ *                           Der Strich geht als Getränkemeldung ein.
+ *   ?p=strichname           Name fürs Cookie der Strichliste (POST, verschlüsselt)
  *   ?p=getraenkeliste       Zugänge und Getränke setzen (POST, signiert)
  *   ?p=getraenke_abholen    Getränkemeldungen abholen (POST, signiert)
  *   ?p=einweisung&t=<Zugang> Formular „Einweisung in Fahrzeuge" (QR in der Fahrzeughalle; Schlüssel der Liste hinter dem #)
@@ -341,6 +344,42 @@ try {
             }
             con_getraenkemeldung_ablegen(nur_text($daten['t'] ?? ''), nur_text($daten['daten'] ?? ''));
             antwort(['ok' => true]);
+
+        /* ---------------- Strichliste: Name fürs Cookie ---------------- */
+        case 'strichname':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                fehler('Nur POST.', 405);
+            }
+            $daten = json_decode(koerper_lesen(), true);
+            if (!is_array($daten)) {
+                fehler('Kein gültiges JSON.');
+            }
+            if (!con_limit_frei('ip:' . con_anschluss(), 300)) {
+                fehler('Zu viele Meldungen von diesem Anschluss. Bitte später erneut.', 429);
+            }
+            $name = nur_text($daten['name'] ?? '');
+            if (con_getraenke(nur_text($daten['t'] ?? '')) === null || !con_strichname_gueltig($name)) {
+                fehler('Das ist kein gültiger Name für diese Strichliste.');
+            }
+            con_strichname_merken($name);
+            antwort(['ok' => true]);
+
+        /* ---------------- Strichliste: Seite hinter dem NFC-Tag ---------------- */
+        case 'strich':
+            $eintrag = con_getraenke($token);
+            if ($eintrag === null && !con_fehlgriff()) {
+                seiten_kopf();
+                http_response_code(429);
+                exit("Zu viele Versuche von diesem Anschluss. Bitte später erneut.\n");
+            }
+            $name = nur_text($_COOKIE[CON_STRICH_COOKIE] ?? '');
+            $name = con_strichname_gueltig($name) ? $name : '';
+            if ($eintrag !== null && $name !== '') {
+                con_strichname_merken($name);   // wer die Seite nutzt, bleibt angemeldet
+            }
+            seiten_kopf(true);
+            require dirname(__DIR__) . '/src/seite_strich.php';
+            exit;
 
         /* ---------------- Getränke: von OV-Multitool, signiert ---------------- */
         case 'getraenkeliste':

@@ -3244,6 +3244,48 @@ SQL);
             ADD COLUMN druck_fehler VARCHAR(255) NOT NULL DEFAULT '' AFTER gedruckt_am");
     }
     $merken('120_einweisung_druck');
+
+    /* ---------- 121: Strichliste fuer Getraenke ---------- */
+    if (ovb_table_exists($pdo, 'getraenke') && !ovb_column_exists($pdo, 'getraenke', 'strichpreis')) {
+        $pdo->exec('ALTER TABLE getraenke ADD COLUMN strichpreis DECIMAL(6,2) NOT NULL DEFAULT 0 AFTER preis');
+        $say('Getraenke: Preis je Flasche fuer die Strichliste.');
+    }
+    if (!ovb_table_exists($pdo, 'getraenke_personen')) {
+        $pdo->exec("CREATE TABLE getraenke_personen (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  name          VARCHAR(60)   NOT NULL,
+  -- vom Handy gemeldet und noch nicht bestaetigt
+  neu           TINYINT(1)    NOT NULL DEFAULT 0,
+  -- andere Schreibweise dieser Person
+  ist_person_id INT UNSIGNED  NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_gperson_name (name),
+  CONSTRAINT fk_gperson_ist FOREIGN KEY (ist_person_id) REFERENCES getraenke_personen(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+    if (!ovb_table_exists($pdo, 'getraenke_striche')) {
+        $pdo->exec("CREATE TABLE getraenke_striche (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  -- vom Handy vergeben: dieselbe Meldung zaehlt nur einmal, und es kann sie zuruecknehmen
+  uid           CHAR(32)      NOT NULL,
+  person_id     INT UNSIGNED  NOT NULL,
+  getraenk_id   INT UNSIGNED  NOT NULL,
+  standort_id   INT UNSIGNED  NULL,
+  anzahl        INT           NOT NULL DEFAULT 1,
+  preis         DECIMAL(6,2)  NOT NULL DEFAULT 0,
+  strich_am     DATETIME      NOT NULL,
+  bezahlt_am    DATETIME      NULL,
+  created_by    INT UNSIGNED  NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_strich_uid (uid),
+  KEY idx_strich_offen (bezahlt_am, person_id),
+  CONSTRAINT fk_strich_person FOREIGN KEY (person_id) REFERENCES getraenke_personen(id) ON DELETE CASCADE,
+  CONSTRAINT fk_strich_getraenk FOREIGN KEY (getraenk_id) REFERENCES getraenke(id),
+  CONSTRAINT fk_strich_standort FOREIGN KEY (standort_id) REFERENCES standorte(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $say('Tabellen der Strichliste angelegt.');
+    }
+    $merken('121_strichliste');
 }
 
 /**

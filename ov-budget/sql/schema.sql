@@ -1870,6 +1870,8 @@ CREATE TABLE IF NOT EXISTS getraenke (
   flaschen       INT           NOT NULL DEFAULT 0,
   flasche        VARCHAR(60)   NOT NULL DEFAULT '',
   preis          DECIMAL(10,2) NOT NULL DEFAULT 0,
+  -- Preis je Flasche auf der Strichliste
+  strichpreis    DECIMAL(6,2)  NOT NULL DEFAULT 0,
   -- Mindestbestand ueber alle Plaetze zusammen; darunter steht das Getraenk im Bedarf
   mindestbestand INT           NOT NULL DEFAULT 0,
   sort_order     INT           NOT NULL DEFAULT 0,
@@ -1981,6 +1983,39 @@ CREATE TABLE IF NOT EXISTS getraenke_meldungen (
   CONSTRAINT fk_gmeld_getraenk FOREIGN KEY (getraenk_id) REFERENCES getraenke(id) ON DELETE CASCADE,
   CONSTRAINT fk_gmeld_standort FOREIGN KEY (standort_id) REFERENCES standorte(id) ON DELETE CASCADE,
   CONSTRAINT fk_gmeld_bestellung FOREIGN KEY (bestellung_id) REFERENCES getraenke_bestellungen(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Strichliste: Personen (auch andere Schreibweisen) und ihre Striche
+CREATE TABLE IF NOT EXISTS getraenke_personen (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  name          VARCHAR(60)   NOT NULL,
+  -- vom Handy gemeldet und noch nicht bestaetigt
+  neu           TINYINT(1)    NOT NULL DEFAULT 0,
+  -- andere Schreibweise dieser Person
+  ist_person_id INT UNSIGNED  NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_gperson_name (name),
+  CONSTRAINT fk_gperson_ist FOREIGN KEY (ist_person_id) REFERENCES getraenke_personen(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS getraenke_striche (
+  id            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  -- vom Handy vergeben: dieselbe Meldung zaehlt nur einmal, und es kann sie zuruecknehmen
+  uid           CHAR(32)      NOT NULL,
+  person_id     INT UNSIGNED  NOT NULL,
+  getraenk_id   INT UNSIGNED  NOT NULL,
+  standort_id   INT UNSIGNED  NULL,
+  anzahl        INT           NOT NULL DEFAULT 1,
+  preis         DECIMAL(6,2)  NOT NULL DEFAULT 0,
+  strich_am     DATETIME      NOT NULL,
+  bezahlt_am    DATETIME      NULL,
+  created_by    INT UNSIGNED  NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_strich_uid (uid),
+  KEY idx_strich_offen (bezahlt_am, person_id),
+  CONSTRAINT fk_strich_person FOREIGN KEY (person_id) REFERENCES getraenke_personen(id) ON DELETE CASCADE,
+  CONSTRAINT fk_strich_getraenk FOREIGN KEY (getraenk_id) REFERENCES getraenke(id),
+  CONSTRAINT fk_strich_standort FOREIGN KEY (standort_id) REFERENCES standorte(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Empfaenger des Besprechungsprotokolls: einzelne Kontakte und ganze Verteiler

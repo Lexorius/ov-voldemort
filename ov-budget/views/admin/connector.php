@@ -76,7 +76,7 @@ $neu = $c === null;
     <div class="field field--check">
       <input type="checkbox" id="fuer_getraenke" name="fuer_getraenke" value="1"
              <?= (int)($c['fuer_getraenke'] ?? 0) === 1 ? 'checked' : '' ?>>
-      <label for="fuer_getraenke">Getränke: „ist leer" per QR-Code am Lagerplatz</label>
+      <label for="fuer_getraenke">Getränke: „ist leer" und Strichliste per QR-Code oder NFC</label>
     </div>
     <div class="field field--check">
       <input type="checkbox" id="fuer_newsletter" name="fuer_newsletter" value="1"
