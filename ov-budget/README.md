@@ -81,7 +81,8 @@ edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 - **Lager je Stell- und Lagerplatz** mit Zugang, Abgang und Inventur
 - **„Ist leer" per QR-Code** am Regal über den Connector, verschlüsselt
 - **Strichliste mit NFC-Tags**: ein Tag je Getränk, der Strich entsteht von
-  selbst für den Namen auf dem Handy; offene Beträge je Person, Kassieren
+  selbst für den Namen auf dem Handy; offene Beträge je Person, Kassieren,
+  Abrechnung als PDF und Zahlungsbitte per E-Mail mit GiroCode
 - **Bestellung per E-Mail** nach Prüfung durch eine verantwortliche Person,
   Lieferung ins Lager, **Rechnung als Ausgabe ins Budget**
 

@@ -18,11 +18,22 @@ declare(strict_types=1);
  * Schreibweisen bleiben als eigene Zeile stehen (ist_person_id), damit der
  * nächste Strich gleich richtig landet.
  *
+ * Eine Person lässt sich mit einem Benutzer oder einem Kontakt verknüpfen. Von dort kommt
+ * die E-Mail-Adresse für die Abrechnung: PDF mit GiroCode und die Bitte um Überweisung.
+ *
  * Das Lager rührt die Strichliste nicht an: Es zählt Kästen, sie zählt Flaschen.
  */
 
 /** Höchstens so viele Striche auf einmal von Hand – ein Tippfehler soll keine Tausend ergeben */
 const STRICH_MAX_ANZAHL = 99;
+
+/** Zeile der Tabelle für jemanden ohne offene Striche */
+const STRICH_LEER = ['je' => [], 'anzahl' => 0, 'betrag' => 0.0, 'bis_id' => 0, 'angefragt' => 0.0];
+
+/** Person samt dem, mit dem sie verknüpft ist: Name und E-Mail-Adresse von Benutzer oder Kontakt */
+const STRICH_PERSON_SQL = "SELECT p.*, COALESCE(NULLIF(u.display_name, ''), u.username, NULLIF(TRIM(CONCAT(c.vorname, ' ', c.nachname)), ''), c.organisation) AS verknuepft,
+        COALESCE(u.email, c.email, '') AS email
+    FROM getraenke_personen p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN contacts c ON c.id = p.contact_id";
 
 /* ==================================================================== */
 /* Zugang vom Handy                                                      */
@@ -107,12 +118,12 @@ function strich_person_zum_namen(string $name, bool $vomHandy = true): ?int
 
 function strich_person_find(?int $id): ?array
 {
-    return $id ? db_row('SELECT * FROM getraenke_personen WHERE id = ?', [$id]) : null;
+    return $id ? db_row(STRICH_PERSON_SQL . ' WHERE p.id = ?', [$id]) : null;
 }
 
 function strich_personen(): array
 {
-    return db_all('SELECT * FROM getraenke_personen ORDER BY name');
+    return db_all(STRICH_PERSON_SQL . ' ORDER BY p.name');
 }
 
 /** Einen neuen Namen als eigene Person übernehmen – oder eine Zuordnung wieder lösen */
@@ -129,9 +140,56 @@ function strich_person_zuordnen(array $p, ?array $ziel): ?string
         return 'Bitte eine andere Person der Strichliste wählen.';
     }
     // Was schon auf diesen Namen zeigte, zieht mit um – Zuordnungen gehen nie über zwei Ecken
-    db_exec('UPDATE getraenke_personen SET ist_person_id = ?, neu = 0 WHERE id = ? OR ist_person_id = ?',
+    // und eine Schreibweise ist selbst kein Benutzer oder Kontakt, das ist nur ihre Person
+    db_exec('UPDATE getraenke_personen SET ist_person_id = ?, neu = 0, user_id = NULL, contact_id = NULL WHERE id = ? OR ist_person_id = ?',
         [(int)$ziel['id'], (int)$p['id'], (int)$p['id']]);
     audit('strichliste.zugeordnet', 'strich_person', (int)$ziel['id'], (string)$p['name'] . ' = ' . (string)$ziel['name']);
+    return null;
+}
+
+/**
+ * Wen man einer Person zuordnen kann: [Gruppe => [Wert => Name]], Wert = u12 (Benutzer) oder k34 (Kontakt).
+ * Kontakte nur für den, der sie auch sonst sehen darf.
+ */
+function strich_stamm(): array
+{
+    $out = ['Benutzer' => [], 'Kontakte' => []];
+    foreach (db_all("SELECT id, COALESCE(NULLIF(display_name, ''), username) AS name FROM users WHERE is_active = 1 ORDER BY name") as $u) {
+        $out['Benutzer']['u' . $u['id']] = (string)$u['name'];
+    }
+    foreach (can('view_contacts') ? db_all('SELECT id, titel, vorname, nachname, organisation FROM contacts WHERE is_active = 1 ORDER BY nachname, vorname, organisation') : [] as $c) {
+        $out['Kontakte']['k' . $c['id']] = contact_name($c);
+    }
+    return array_filter($out);
+}
+
+/**
+ * Person mit einem Benutzer oder Kontakt verknüpfen ('' löst die Verknüpfung). Wer schon zu einer
+ * anderen Person der Liste gehört, wird mit ihr zusammengelegt, wenn der Name neu ist – sonst abgelehnt.
+ * Rückgabe: Fehlertext oder null
+ */
+function strich_person_verknuepfen(array $p, string $wert): ?string
+{
+    if ($wert === '') {
+        db_update('getraenke_personen', ['user_id' => null, 'contact_id' => null], 'id = ?', [(int)$p['id']]);
+        audit('strichliste.verknuepfung_geloest', 'strich_person', (int)$p['id'], (string)$p['name']);
+        return null;
+    }
+    $wer = null;
+    foreach (strich_stamm() as $gruppe) {
+        $wer ??= $gruppe[$wert] ?? null;
+    }
+    if ($wer === null || !empty($p['ist_person_id'])) {
+        return 'Bitte einen Benutzer oder Kontakt wählen.';
+    }
+    $spalte = $wert[0] === 'u' ? 'user_id' : 'contact_id';
+    $id = (int)substr($wert, 1);
+    $schon = db_row(STRICH_PERSON_SQL . ' WHERE p.' . $spalte . ' = ? AND p.id <> ?', [$id, (int)$p['id']]);
+    if ($schon !== null) {
+        return (int)$p['neu'] === 1 ? strich_person_zuordnen($p, $schon) : $wer . ' gehört auf der Strichliste schon zu ' . $schon['name'] . '.';
+    }
+    db_update('getraenke_personen', ['neu' => 0, 'user_id' => null, 'contact_id' => null, $spalte => $id], 'id = ?', [(int)$p['id']]);
+    audit('strichliste.verknuepft', 'strich_person', (int)$p['id'], $p['name'] . ' = ' . $wer);
     return null;
 }
 
@@ -162,25 +220,28 @@ function strich_eintragen(int $personId, array $getraenk, int $anzahl, string $u
 function strich_offen(): array
 {
     return db_all('SELECT COALESCE(p.ist_person_id, p.id) AS person_id, s.getraenk_id,
-                          SUM(s.anzahl) AS anzahl, SUM(s.anzahl * s.preis) AS betrag, MAX(s.id) AS bis_id
+                          SUM(s.anzahl) AS anzahl, SUM(s.anzahl * s.preis) AS betrag, MAX(s.id) AS bis_id,
+                          SUM(IF(s.id <= COALESCE(h.angefragt_bis_id, 0), s.anzahl * s.preis, 0)) AS angefragt
                    FROM getraenke_striche s JOIN getraenke_personen p ON p.id = s.person_id
+                   JOIN getraenke_personen h ON h.id = COALESCE(p.ist_person_id, p.id)
                    WHERE s.bezahlt_am IS NULL GROUP BY COALESCE(p.ist_person_id, p.id), s.getraenk_id');
 }
 
 /**
- * Personen gegen Getränke: [person_id => ['je' => [getraenk_id => n], 'anzahl', 'betrag', 'bis_id']].
- * Reine Funktion.
+ * Personen gegen Getränke: [person_id => ['je' => [getraenk_id => n], 'anzahl', 'betrag', 'bis_id', 'angefragt']].
+ * „angefragt“ ist der Teil des Betrags, um den schon per E-Mail gebeten wurde. Reine Funktion.
  */
 function strich_tabelle(array $offen): array
 {
     $out = [];
     foreach ($offen as $o) {
         $pid = (int)$o['person_id'];
-        $z = $out[$pid] ?? ['je' => [], 'anzahl' => 0, 'betrag' => 0.0, 'bis_id' => 0];
+        $z = $out[$pid] ?? STRICH_LEER;
         $z['je'][(int)$o['getraenk_id']] = (int)$o['anzahl'];
         $z['anzahl'] += (int)$o['anzahl'];
         $z['betrag'] = round($z['betrag'] + (float)$o['betrag'], 2);
         $z['bis_id'] = max($z['bis_id'], (int)$o['bis_id']);
+        $z['angefragt'] = round($z['angefragt'] + (float)$o['angefragt'], 2);
         $out[$pid] = $z;
     }
     return $out;
@@ -224,4 +285,180 @@ function strich_loeschen(int $id): bool
     }
     audit('strichliste.strich_entfernt', 'strich', $id, $s['anzahl'] . ' × ' . $s['getraenk_name'] . ' · ' . $s['person_name']);
     return true;
+}
+
+/* ==================================================================== */
+/* Abrechnung: PDF, GiroCode, E-Mail                                     */
+/* ==================================================================== */
+
+/** Das Vereinskonto aus den Einstellungen; null, solange Inhaber oder gültige IBAN fehlen */
+function strich_konto(): ?array
+{
+    $inhaber = trim((string)setting('getraenke_konto_inhaber', ''));
+    $iban = iban_sauber((string)setting('getraenke_konto_iban', ''));
+    return $inhaber !== '' && $iban !== '' ? ['inhaber' => $inhaber, 'iban' => $iban] : null;
+}
+
+/** Was eine Person gerade offen hat, je Getränk und Preis: ['posten', 'betrag', 'bis_id', 'von', 'bis'] */
+function strich_rechnung(array $p): array
+{
+    $posten = db_all('SELECT g.name, s.preis, SUM(s.anzahl) AS anzahl, MAX(s.id) AS bis_id, MIN(s.strich_am) AS von, MAX(s.strich_am) AS bis
+                      FROM getraenke_striche s JOIN getraenke g ON g.id = s.getraenk_id
+                      WHERE s.bezahlt_am IS NULL AND s.person_id IN (SELECT id FROM getraenke_personen WHERE id = ? OR ist_person_id = ?)
+                      GROUP BY g.id, g.name, s.preis ORDER BY g.name, s.preis', [(int)$p['id'], (int)$p['id']]);
+    $betrag = 0.0;
+    foreach ($posten as $z) {
+        $betrag = round($betrag + (int)$z['anzahl'] * (float)$z['preis'], 2);
+    }
+    return ['posten' => $posten, 'betrag' => $betrag, 'bis_id' => $posten ? max(array_map('intval', array_column($posten, 'bis_id'))) : 0,
+        'von' => $posten ? min(array_column($posten, 'von')) : null, 'bis' => $posten ? max(array_column($posten, 'bis')) : null];
+}
+
+function strich_zweck(array $p, int $jetzt): string
+{
+    return 'Getränke ' . $p['name'] . ' ' . date('d.m.Y', $jetzt);
+}
+
+/** QR-Code zum Überweisen, als Matrix */
+function strich_girocode(array $konto, array $p, float $betrag, int $jetzt): array
+{
+    return qr_matrix(girocode_text($konto['inhaber'], $konto['iban'], $betrag, strich_zweck($p, $jetzt)));
+}
+
+/** Abrechnung einer Person als PDF; mit Konto steht der GiroCode dabei */
+function strich_pdf_person(array $p, array $rechnung, ?array $konto, ?int $jetzt = null): string
+{
+    $jetzt ??= time();
+    $ov = trim((string)setting('ov_name', ''));
+    $pdf = new OvbPdf('Getränke-Abrechnung – ' . $p['name'], $ov !== '' ? $ov : 'OV-Multitool', $jetzt);
+    $pdf->titel('Getränke-Abrechnung');
+    $pdf->absatz($ov, false, 0.0, true);
+    $pdf->abstand(10);
+    $pdf->schluessel('Name', (string)$p['name']);
+    $pdf->schluessel('Stand', date('d.m.Y', $jetzt));
+    $pdf->schluessel('Zeitraum', $rechnung['von'] !== null ? de_date(substr((string)$rechnung['von'], 0, 10)) . ' bis ' . de_date(substr((string)$rechnung['bis'], 0, 10)) : '');
+    $pdf->abstand(12);
+    $pdf->zeile([['Getränk', 270.0], ['Anzahl', -60.0], ['Preis', -70.0], ['Betrag', -80.0]], true);
+    $pdf->linie();
+    foreach ($rechnung['posten'] as $z) {
+        $pdf->zeile([[(string)$z['name'], 270.0], [(string)(int)$z['anzahl'], -60.0], [money((float)$z['preis']), -70.0], [money((int)$z['anzahl'] * (float)$z['preis']), -80.0]]);
+    }
+    $pdf->linie();
+    $pdf->zeile([['Offen', 400.0], [money($rechnung['betrag']), -80.0]], true);
+    if ($konto !== null && $rechnung['betrag'] > 0) {
+        $pdf->abstand(14);
+        $pdf->ueberschrift('Bitte überweisen');
+        $pdf->schluessel('Empfänger', $konto['inhaber']);
+        $pdf->schluessel('IBAN', trim(chunk_split($konto['iban'], 4, ' ')));
+        $pdf->schluessel('Betrag', money($rechnung['betrag']));
+        $pdf->schluessel('Zweck', strich_zweck($p, $jetzt));
+        $pdf->abstand(12);
+        $pdf->qr(strich_girocode($konto, $p, $rechnung['betrag'], $jetzt), 130.0);
+        $pdf->abstand(14);    // weißer Rand: vier Felder
+        $pdf->absatz('GiroCode: mit der Banking-App scannen, die Überweisung ist dann ausgefüllt.', false, 0.0, true);
+    }
+    return $pdf->ausgabe();
+}
+
+/** Gesamtliste als PDF: alle mit offenen Strichen */
+function strich_pdf_gesamt(array $personen, array $tabelle, ?int $jetzt = null): string
+{
+    $jetzt ??= time();
+    $ov = trim((string)setting('ov_name', ''));
+    $pdf = new OvbPdf('Strichliste Getränke', $ov !== '' ? $ov : 'OV-Multitool', $jetzt);
+    $pdf->titel('Strichliste Getränke');
+    $pdf->absatz(($ov !== '' ? $ov . ' · ' : '') . 'Stand ' . date('d.m.Y H:i', $jetzt), false, 0.0, true);
+    $pdf->abstand(12);
+    $pdf->zeile([['Name', 220.0], ['Striche', -60.0], ['Offen', -80.0], ['  Um Zahlung gebeten', 120.0]], true);
+    $pdf->linie();
+    $striche = 0;
+    $summe = 0.0;
+    foreach ($personen as $p) {
+        $z = $tabelle[(int)$p['id']] ?? null;
+        if ($z === null) {
+            continue;
+        }
+        $striche += $z['anzahl'];
+        $summe = round($summe + $z['betrag'], 2);
+        $pdf->zeile([[(string)$p['name'], 220.0], [(string)$z['anzahl'], -60.0], [money($z['betrag']), -80.0],
+            [$z['angefragt'] > 0 ? '  ' . de_date(substr((string)$p['angefragt_am'], 0, 10)) : '', 120.0]]);
+    }
+    $pdf->linie();
+    $pdf->zeile([['Summe', 220.0], [(string)$striche, -60.0], [money($summe), -80.0]], true);
+    return $pdf->ausgabe();
+}
+
+/**
+ * Person per E-Mail um Überweisung bitten: Text, Abrechnung als PDF, GiroCode als Bild.
+ * Mit $nurNeues bleibt weg, wer um genau diesen Stand schon gebeten wurde – auch wenn zwei gleichzeitig
+ * auf „an alle“ drücken. Rückgabe: ob eine E-Mail hinausging; wirft MailException.
+ */
+function strich_anfordern(array $p, array $konto, bool $nurNeues = false, ?int $jetzt = null): bool
+{
+    $jetzt ??= time();
+    $r = strich_rechnung($p);
+    if ($r['betrag'] <= 0 || !mail_adresse_gueltig((string)$p['email'])) {
+        return false;
+    }
+    $betrag = number_format($r['betrag'], 2, '.', '');
+    // Erst merken, dann senden: So gewinnt bei zwei Klicks nur einer
+    if (db_exec('UPDATE getraenke_personen SET angefragt_am = ?, angefragt_bis_id = ?, angefragt_betrag = ? WHERE id = ?'
+            . ($nurNeues ? ' AND NOT (angefragt_bis_id <=> ? AND angefragt_betrag <=> ?)' : ''),
+        array_merge([date('Y-m-d H:i:s', $jetzt), $r['bis_id'], $betrag, (int)$p['id']], $nurNeues ? [$r['bis_id'], $betrag] : [])) < 1 && $nurNeues) {
+        return false;
+    }
+    $ov = trim((string)setting('ov_name', ''));
+    $text = 'Hallo ' . $p['name'] . ",\n\n"
+        . 'auf der Getränke-Strichliste stehen bei dir ' . money($r['betrag']) . " offen:\n\n"
+        . implode("\n", array_map(static fn(array $z): string => '- ' . (int)$z['anzahl'] . ' × ' . $z['name'] . ' zu ' . money((float)$z['preis']), $r['posten'])) . "\n\n"
+        . "Bitte überweise den Betrag auf das Vereinskonto:\n\n"
+        . 'Empfänger: ' . $konto['inhaber'] . "\n"
+        . 'IBAN: ' . trim(chunk_split($konto['iban'], 4, ' ')) . "\n"
+        . 'Betrag: ' . money($r['betrag']) . "\n"
+        . 'Verwendungszweck: ' . strich_zweck($p, $jetzt) . "\n\n"
+        . "Am schnellsten geht es mit dem GiroCode im Anhang: mit der Banking-App scannen oder das Bild dort öffnen.\n"
+        . "Wenn du schon bezahlt hast, ist diese Nachricht erledigt.\n\n"
+        . "Viele Grüße\n" . ($ov !== '' ? $ov : 'OV-Multitool') . "\n";
+    try {
+        mail_senden((string)$p['email'], 'Getränke: bitte ' . money($r['betrag']) . ' überweisen', $text, (string)$p['name'], [
+            ['name' => 'Getraenke-Abrechnung.pdf', 'mime' => 'application/pdf', 'inhalt' => strich_pdf_person($p, $r, $konto, $jetzt)],
+            ['name' => 'GiroCode.png', 'mime' => 'image/png', 'inhalt' => qr_png(strich_girocode($konto, $p, $r['betrag'], $jetzt))],
+        ]);
+    } catch (Throwable $ex) {
+        db_update('getraenke_personen', ['angefragt_am' => $p['angefragt_am'], 'angefragt_bis_id' => $p['angefragt_bis_id'], 'angefragt_betrag' => $p['angefragt_betrag']], 'id = ?', [(int)$p['id']]);
+        throw $ex;
+    }
+    audit('strichliste.angefragt', 'strich_person', (int)$p['id'], $p['name'] . ': ' . money($r['betrag']));
+    return true;
+}
+
+/**
+ * Alle mit offenem Betrag um Überweisung bitten. Scheitern zwei E-Mails nacheinander, liegt es am
+ * Mailserver: dann ist Schluss, statt bei jedem auf ihn zu warten. Rückgabe: ['gesendet', 'fehler' => [Text, …]]
+ */
+function strich_alle_anfordern(array $konto): array
+{
+    // Viele E-Mails dauern; wer die Seite schließt, soll den Versand nicht halb abbrechen
+    ignore_user_abort(true);
+    set_time_limit(0);
+    $gesendet = $hintereinander = 0;
+    $fehler = [];
+    foreach (strich_personen() as $p) {
+        if (!empty($p['ist_person_id']) || (int)$p['neu'] === 1) {
+            continue;
+        }
+        try {
+            if (strich_anfordern($p, $konto, true)) {
+                $gesendet++;
+                $hintereinander = 0;
+            }
+        } catch (Throwable $ex) {
+            $fehler[] = $p['name'] . ': ' . $ex->getMessage();
+            if (++$hintereinander === 2) {
+                $fehler[] = 'abgebrochen, der Rest wurde nicht versucht';
+                break;
+            }
+        }
+    }
+    return ['gesendet' => $gesendet, 'fehler' => $fehler];
 }

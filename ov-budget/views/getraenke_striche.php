@@ -2,6 +2,7 @@
 /**
  * @var array $personen @var array $tabelle @var array $getraenke @var array $letzte
  * @var array $plaetze @var ?array $platz @var bool $abholbar
+ * @var array $stamm @var ?array $konto @var bool $mailBereit
  */
 // Das Layout lädt die Skripte, die den QR-Code zeichnen, nur auf Wunsch
 $GLOBALS['ovb_qr_js'] = $platz !== null;
@@ -23,7 +24,21 @@ foreach ($tabelle as $z) {
     $benutzt += $z['je'];
 }
 $spalten = array_values(array_filter($getraenke, static fn($g) => isset($benutzt[(int)$g['id']])));
-$leer = ['je' => [], 'anzahl' => 0, 'betrag' => 0.0, 'bis_id' => 0];
+$leer = STRICH_LEER;
+// Benutzer und Kontakte als Auswahl; der gleichnamige ist vorgewählt, bestätigen muss ihn trotzdem jemand
+$stammOptionen = static function (string $vorwahl = '') use ($stamm): string {
+    $out = '';
+    foreach ($stamm as $gruppe => $leute) {
+        $out .= '<optgroup label="' . e($gruppe) . '">';
+        foreach ($leute as $wert => $name) {
+            $passt = $vorwahl !== '' && mb_strtolower($name) === mb_strtolower($vorwahl);
+            $out .= '<option value="' . e($wert) . '"' . ($passt ? ' selected' : '') . '>' . e($name) . '</option>';
+            $vorwahl = $passt ? '' : $vorwahl;
+        }
+        $out .= '</optgroup>';
+    }
+    return $out;
+};
 $formular = static fn(string $aktion, int $personId): string => '<form method="post" action="' . e(url('getraenke_striche')) . '" class="inline-form">' . csrf_field()
     . '<input type="hidden" name="action" value="' . e($aktion) . '"><input type="hidden" name="person_id" value="' . $personId . '">';
 ?>
@@ -57,10 +72,12 @@ $formular = static fn(string $aktion, int $personId): string => '<form method="p
             <td class="num"><?= $z['anzahl'] ?></td>
             <td class="num"><?= e(money($z['betrag'])) ?></td>
             <td><div class="btnrow">
-              <?php if ($haupt): ?>
+              <?php if ($haupt || $stamm): ?>
                 <?= $formular('zuordnen', $pid) ?>
-                  <select name="ziel_id" aria-label="Person für <?= e((string)$p['name']) ?>" required><option value="">– gehört zu –</option>
-                    <?php foreach ($haupt as $h): ?><option value="<?= (int)$h['id'] ?>"><?= e((string)$h['name']) ?></option><?php endforeach; ?></select>
+                  <select name="ziel" aria-label="Person für <?= e((string)$p['name']) ?>" required><option value="">– gehört zu –</option>
+                    <?php if ($haupt): ?><optgroup label="Auf der Strichliste">
+                      <?php foreach ($haupt as $h): ?><option value="p<?= (int)$h['id'] ?>"><?= e((string)$h['name']) ?></option><?php endforeach; ?></optgroup><?php endif; ?>
+                    <?= $stammOptionen((string)$p['name']) ?></select>
                   <button class="btn btn--sec btn--sm" type="submit">Zuordnen</button></form>
               <?php endif; ?>
               <?= $formular('uebernehmen', $pid) ?><button class="btn btn--sm" type="submit">Neue Person</button></form>
@@ -87,20 +104,34 @@ $formular = static fn(string $aktion, int $personId): string => '<form method="p
         <?php foreach ($haupt as $p): $pid = (int)$p['id']; $z = $tabelle[$pid] ?? $leer; ?>
           <tr<?= $z['anzahl'] === 0 ? ' class="is-muted"' : '' ?>>
             <td><strong><?= e((string)$p['name']) ?></strong>
+              <?php if ($p['verknuepft'] !== null): ?>
+                <div class="small muted"><?= (int)$p['user_id'] ? 'Benutzer' : 'Kontakt' ?>: <?= e((string)$p['verknuepft']) ?><?= $p['email'] === '' ? ' – ohne E-Mail-Adresse' : '' ?></div>
+              <?php endif; ?>
+              <?php if ($z['angefragt'] > 0): ?>
+                <div class="small muted">um <?= e(money($z['angefragt'])) ?> gebeten am <?= e(de_date(substr((string)$p['angefragt_am'], 0, 10))) ?></div>
+              <?php endif; ?>
               <?php foreach ($auch[$pid] ?? [] as $a): ?>
                 <div class="small muted">auch „<?= e((string)$a['name']) ?>“
                   <?= $formular('uebernehmen', (int)$a['id']) ?><button class="btn btn--sec btn--sm" type="submit" title="Wieder als eigene Person führen">Trennen</button></form></div>
               <?php endforeach; ?></td>
             <?php foreach ($spalten as $g): ?><td class="num"><?= $z['je'][(int)$g['id']] ?? '<span class="muted">–</span>' ?></td><?php endforeach; ?>
             <td class="num"><strong><?= e(money($z['betrag'])) ?></strong></td>
-            <td class="nowrap">
+            <td><div class="btnrow">
               <?php if ($z['anzahl'] > 0): ?>
                 <?= $formular('bezahlt', $pid) ?><input type="hidden" name="bis_id" value="<?= $z['bis_id'] ?>">
                   <button class="btn btn--sm" type="submit" data-confirm="Hat <?= e((string)$p['name']) ?> <?= e(money($z['betrag'])) ?> bezahlt? <?= $z['anzahl'] ?> Strich(e) sind dann erledigt.">Bezahlt</button></form>
+                <?php if ($z['angefragt'] > 0 && $z['angefragt'] < $z['betrag']): ?>
+                  <?= $formular('bezahlt', $pid) ?><input type="hidden" name="bis_id" value="<?= (int)$p['angefragt_bis_id'] ?>">
+                    <button class="btn btn--sec btn--sm" type="submit" title="Was nach der E-Mail dazukam, bleibt offen" data-confirm="Hat <?= e((string)$p['name']) ?> die angefragten <?= e(money($z['angefragt'])) ?> bezahlt? Neuere Striche bleiben offen.">Nur <?= e(money($z['angefragt'])) ?> bezahlt</button></form>
+                <?php endif; ?>
+                <?php if ($konto !== null && $mailBereit && $p['email'] !== '' && $z['betrag'] > 0): ?>
+                  <?= $formular('anfordern', $pid) ?><button class="btn btn--sec btn--sm" type="submit" data-confirm="<?= e((string)$p['verknuepft']) ?> per E-Mail bitten, <?= e(money($z['betrag'])) ?> zu überweisen?">E-Mail</button></form>
+                <?php endif; ?>
+                <a class="btn btn--sec btn--sm" href="<?= e(url('getraenke_striche_pdf', ['id' => $pid])) ?>" target="_blank" rel="noopener">PDF</a>
               <?php else: ?>
                 <?= $formular('person_loeschen', $pid) ?><button class="btn btn--sec btn--sm" type="submit" data-confirm="<?= e((string)$p['name']) ?> von der Strichliste nehmen? Auch die bezahlten Striche werden gelöscht.">Löschen</button></form>
               <?php endif; ?>
-            </td>
+            </div></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -113,6 +144,33 @@ $formular = static fn(string $aktion, int $personId): string => '<form method="p
     <button class="btn btn--sec btn--sm" type="submit">Auf die Liste setzen</button>
   </form>
 </section>
+
+<?php if ($haupt): $kasse = trim((string)setting('getraenke_kassenwart_mail', '')); ?>
+  <section class="card" id="abrechnung">
+    <div class="card__head"><h2>Abrechnung</h2>
+      <div class="btnrow">
+        <a class="btn btn--sec btn--sm" href="<?= e(url('getraenke_striche_pdf')) ?>" target="_blank" rel="noopener">Gesamtliste (PDF)</a>
+        <?php if ($mailBereit && $kasse !== ''): ?>
+          <form method="post" action="<?= e(url('getraenke_striche')) ?>" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="liste_mailen">
+            <button class="btn btn--sec btn--sm" type="submit" data-confirm="Gesamtliste an <?= e($kasse) ?> schicken?">An die Kasse mailen</button></form>
+        <?php endif; ?>
+        <?php if ($konto !== null && $mailBereit): ?>
+          <form method="post" action="<?= e(url('getraenke_striche')) ?>" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="alle_anfordern">
+            <button class="btn btn--sm" type="submit" data-confirm="Alle mit offenem Betrag und E-Mail-Adresse um Überweisung bitten? Wer um genau diesen Betrag schon gebeten wurde, bekommt keine zweite E-Mail.">Alle um Zahlung bitten</button></form>
+        <?php endif; ?>
+      </div></div>
+    <?php if ($konto === null): ?><p class="small">Für die Zahlungsbitte fehlt das Vereinskonto: Kontoinhaber und gültige IBAN eintragen unter <em>Verwaltung → Einstellungen → Getränke</em>.</p><?php endif; ?>
+    <?php if (!$mailBereit): ?><p class="small">Der E-Mail-Versand ist nicht eingerichtet (<em>Verwaltung → Einstellungen → E-Mail</em>).</p><?php endif; ?>
+    <p class="small muted">Die E-Mail-Adresse kommt vom Benutzer oder Kontakt, mit dem die Person verknüpft ist.</p>
+    <form method="post" action="<?= e(url('getraenke_striche')) ?>" class="getraenke-buchen"><?= csrf_field() ?>
+      <input type="hidden" name="action" value="verknuepfen">
+      <select name="person_id" aria-label="Person der Strichliste" required><option value="">– Person –</option>
+        <?php foreach ($haupt as $p): ?><option value="<?= (int)$p['id'] ?>"><?= e((string)$p['name']) ?><?= $p['verknuepft'] !== null ? ' = ' . e((string)$p['verknuepft']) : '' ?></option><?php endforeach; ?></select>
+      <select name="ziel" aria-label="Benutzer oder Kontakt"><option value="">– nicht verknüpfen –</option><?= $stammOptionen() ?></select>
+      <button class="btn btn--sec btn--sm" type="submit">Verknüpfen</button>
+    </form>
+  </section>
+<?php endif; ?>
 
 <?php if ($haupt && $aktive): ?>
   <section class="card" id="hand">

@@ -3286,6 +3286,22 @@ SQL);
         $say('Tabellen der Strichliste angelegt.');
     }
     $merken('121_strichliste');
+
+    /* ---------- 122: Strichliste: Person = Benutzer oder Kontakt, Zahlungsbitte per E-Mail ---------- */
+    if (ovb_table_exists($pdo, 'getraenke_personen') && !ovb_column_exists($pdo, 'getraenke_personen', 'user_id')) {
+        $pdo->exec('ALTER TABLE getraenke_personen
+            ADD COLUMN user_id INT UNSIGNED NULL AFTER ist_person_id,
+            ADD COLUMN contact_id INT UNSIGNED NULL AFTER user_id,
+            ADD COLUMN angefragt_am DATETIME NULL AFTER contact_id,
+            ADD COLUMN angefragt_bis_id INT UNSIGNED NULL AFTER angefragt_am,
+            ADD COLUMN angefragt_betrag DECIMAL(8,2) NULL AFTER angefragt_bis_id,
+            ADD UNIQUE KEY uq_gperson_user (user_id),
+            ADD UNIQUE KEY uq_gperson_kontakt (contact_id),
+            ADD CONSTRAINT fk_gperson_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+            ADD CONSTRAINT fk_gperson_kontakt FOREIGN KEY (contact_id) REFERENCES contacts(id) ON DELETE SET NULL');
+        $say('Strichliste: Personen lassen sich mit Benutzern und Kontakten verknuepfen.');
+    }
+    $merken('122_strichliste_abrechnung');
 }
 
 /**

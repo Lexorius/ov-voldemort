@@ -2194,6 +2194,30 @@ vorhandenen zu; weitere Striche landen dann gleich dort. Geprüft wird der Name
 nicht – wer am Kühlschrank steht, kann wie beim Zettel auch für andere einen
 Strich machen.
 
+*Verknüpfen:* Eine Person lässt sich mit einem Benutzer oder einem Kontakt
+verknüpfen – bei neuen Namen gleich in der Auswahl *gehört zu*, sonst unter
+*Abrechnung*. Daher kommt die E-Mail-Adresse; gepflegt wird sie beim Benutzer
+oder Kontakt. Kontakte sieht in der Auswahl nur, wer sie auch sonst sehen darf.
+
+*Abrechnen:* Unter *Verwaltung → Einstellungen → Getränke* stehen
+**Kontoinhaber** (genau so, wie ihn die Bank führt – sie vergleicht den Namen
+bei jeder Überweisung), **IBAN** und die **E-Mail der Kasse**. Danach gibt es
+auf der Strichliste:
+
+- *PDF* bei jeder Person: Getränke, Preise, Summe und der GiroCode;
+- *E-Mail* bei jeder verknüpften Person: die Bitte, den Betrag auf das
+  Vereinskonto zu überweisen, mit Abrechnung und GiroCode im Anhang;
+- *Alle um Zahlung bitten*: dasselbe an alle mit offenem Betrag und
+  E-Mail-Adresse. Wer um genau diesen Stand schon gebeten wurde, bleibt außen
+  vor; nach neuen Strichen nennt die nächste E-Mail den ganzen offenen Betrag.
+  Darum Eingänge erst abhaken, dann neu bitten;
+- *Gesamtliste* als PDF, auf Wunsch per E-Mail an die Kasse.
+
+Der GiroCode füllt in der Banking-App die Überweisung aus; freigeben muss sie
+der Zahlende. Ob das Geld da ist, weiß OV-Multitool nicht: Nach dem Blick aufs
+Konto *Bezahlt* drücken. Kamen seit der E-Mail Striche dazu, erledigt *Nur …
+bezahlt* genau den angefragten Betrag.
+
 *Was der Connector erfährt:* die Namen der Getränke, mehr nicht. Der Strich
 kommt verschlüsselt an, und auch der Name im Cookie ist Geheimtext – der
 Schlüssel steht im Tag hinter dem `#` und erreicht den Server nie.

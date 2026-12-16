@@ -234,6 +234,7 @@ $routes = [
     'getraenke_bestellung_edit' => 'getraenke_bestellung_edit',
     'getraenke_lager'    => 'getraenke_lager',
     'getraenke_striche'  => 'getraenke_striche',
+    'getraenke_striche_pdf' => 'getraenke_striche_pdf',
     'getraenke_action'   => 'getraenke_action',
 
     // Newsletter

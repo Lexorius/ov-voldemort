@@ -1993,9 +1993,20 @@ CREATE TABLE IF NOT EXISTS getraenke_personen (
   neu           TINYINT(1)    NOT NULL DEFAULT 0,
   -- andere Schreibweise dieser Person
   ist_person_id INT UNSIGNED  NULL,
+  -- wer das ist: ein Benutzer oder ein Kontakt; von dort kommt die E-Mail-Adresse
+  user_id       INT UNSIGNED  NULL,
+  contact_id    INT UNSIGNED  NULL,
+  -- zuletzt per E-Mail um diesen Betrag gebeten, bis zu diesem Strich
+  angefragt_am     DATETIME      NULL,
+  angefragt_bis_id INT UNSIGNED  NULL,
+  angefragt_betrag DECIMAL(8,2)  NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_gperson_name (name),
-  CONSTRAINT fk_gperson_ist FOREIGN KEY (ist_person_id) REFERENCES getraenke_personen(id) ON DELETE CASCADE
+  UNIQUE KEY uq_gperson_user (user_id),
+  UNIQUE KEY uq_gperson_kontakt (contact_id),
+  CONSTRAINT fk_gperson_ist FOREIGN KEY (ist_person_id) REFERENCES getraenke_personen(id) ON DELETE CASCADE,
+  CONSTRAINT fk_gperson_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_gperson_kontakt FOREIGN KEY (contact_id) REFERENCES contacts(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS getraenke_striche (

@@ -182,6 +182,38 @@ class OvbPdf
         }
     }
 
+    /** Tabellenzeile: [[Text, Breite], …]; negative Breite = rechtsbündig. Was nicht passt, wird gekürzt. */
+    public function zeile(array $spalten, bool $fett = false): void
+    {
+        $groesse = $this->schrift;
+        $this->platz($groesse * 1.6);
+        $x = self::RAND;
+        foreach ($spalten as [$text, $breite]) {
+            $platz = abs($breite) - 6.0;
+            while (mb_strlen($text) > 1 && self::textbreite($text, $groesse, $fett) > $platz) {
+                $text = mb_substr(rtrim($text, '…'), 0, -1) . '…';
+            }
+            $this->text($breite < 0 ? $x - $breite - self::textbreite($text, $groesse, $fett) : $x, $this->y - $groesse, $text, $groesse, $fett);
+            $x += abs($breite);
+        }
+        $this->y -= $groesse * 1.6;
+    }
+
+    /** QR-Code aus qr_matrix() zeichnen, $seite in Punkt */
+    public function qr(array $zeilen, float $seite): void
+    {
+        $this->platz($seite);
+        $feld = $seite / count($zeilen);
+        foreach ($zeilen as $r => $zeile) {
+            preg_match_all('/1+/', $zeile, $laeufe, PREG_OFFSET_CAPTURE);
+            foreach ($laeufe[0] as [$lauf, $c]) {
+                $this->strom .= sprintf("%.3F %.3F %.3F %.3F re\n", self::RAND + $c * $feld, $this->y - ($r + 1) * $feld, strlen($lauf) * $feld, $feld);
+            }
+        }
+        $this->strom .= "f\n";
+        $this->y -= $seite;
+    }
+
     public function linie(): void
     {
         $this->platz(8.0);

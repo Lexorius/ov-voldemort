@@ -739,7 +739,8 @@ Lagerplatz und die Bestellungen bis zur Rechnung.
   *leer* setzt den Bestand auf null, eine Zahl ist eine Inventur.
 * **Strichliste** – ein NFC-Tag je Getränk (oder ein QR-Code mit Auswahl),
   Preis je Flasche, offene Striche und Beträge je Person, *Bezahlt* zum
-  Kassieren. Neue Namen ordnet die Leitung einmal zu.
+  Kassieren. Neue Namen ordnet die Leitung einmal zu, auch Benutzern und
+  Kontakten; die bekommen die Abrechnung als PDF mit GiroCode per E-Mail.
 * **Bedarf und Bestellung** – aus Meldungen und Mindestbestand ein
   Vorschlag je Lieferant, als Entwurf angelegt, von einer verantwortlichen
   Person geprüft und erst dann **per E-Mail** an den Lieferanten geschickt

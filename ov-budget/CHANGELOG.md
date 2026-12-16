@@ -1,5 +1,26 @@
 # Änderungsverlauf
 
+## 2.1.104.0
+
+Der Connector bleibt bei 1.11.0, hochzuladen ist nichts.
+
+- **Strichliste: Namen mit Benutzern und Kontakten verknüpfen.** Ein neuer
+  Name lässt sich gleich einem Benutzer oder Kontakt zuordnen; der
+  gleichnamige ist vorgewählt. Wer schon auf der Liste steht, wird unter
+  *Abrechnung* verknüpft. Von dort kommt die E-Mail-Adresse.
+- **Abrechnung als PDF**: je Person mit Getränken, Preisen, Summe und
+  GiroCode, dazu eine Gesamtliste aller offenen Beträge – zum Ansehen oder
+  per Knopf an die Kasse.
+- **Bitte um Überweisung per E-Mail**, einzeln oder an alle mit offenem
+  Betrag. Im Anhang liegen die Abrechnung und der **GiroCode** (der QR-Code
+  für Banking-Apps; giropay selbst gibt es seit Ende 2024 nicht mehr). Wer um
+  genau diesen Stand schon gebeten wurde, bekommt bei „an alle" keine zweite
+  Nachricht.
+- **Kassieren nach der E-Mail**: Kamen inzwischen Striche dazu, erledigt *Nur
+  … bezahlt* genau den angefragten Betrag, der Rest bleibt offen.
+- Neue Einstellungen unter *Getränke*: Kontoinhaber, IBAN und E-Mail der
+  Kasse. Ohne Kontoinhaber und gültige IBAN geht keine Zahlungsbitte hinaus.
+
 ## 2.1.103.0
 
 Mit dieser Fassung gehört **Connector 1.11.0** – bitte die Dateien des
