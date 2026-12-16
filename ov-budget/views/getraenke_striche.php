@@ -105,7 +105,7 @@ $formular = static fn(string $aktion, int $personId): string => '<form method="p
           <tr<?= $z['anzahl'] === 0 ? ' class="is-muted"' : '' ?>>
             <td><strong><?= e((string)$p['name']) ?></strong>
               <?php if ($p['verknuepft'] !== null): ?>
-                <div class="small muted"><?= (int)$p['user_id'] ? 'Benutzer' : 'Kontakt' ?>: <?= e((string)$p['verknuepft']) ?><?= $p['email'] === '' ? ' – ohne E-Mail-Adresse' : '' ?></div>
+                <div class="small muted"><?= (int)$p['user_id'] ? 'Benutzer' : 'Kontakt' ?>: <?= e((string)$p['verknuepft']) ?></div>
               <?php endif; ?>
               <?php if ($z['angefragt'] > 0): ?>
                 <div class="small muted">um <?= e(money($z['angefragt'])) ?> gebeten am <?= e(de_date(substr((string)$p['angefragt_am'], 0, 10))) ?></div>
@@ -124,14 +124,17 @@ $formular = static fn(string $aktion, int $personId): string => '<form method="p
                   <?= $formular('bezahlt', $pid) ?><input type="hidden" name="bis_id" value="<?= (int)$p['angefragt_bis_id'] ?>">
                     <button class="btn btn--sec btn--sm" type="submit" title="Was nach der E-Mail dazukam, bleibt offen" data-confirm="Hat <?= e((string)$p['name']) ?> die angefragten <?= e(money($z['angefragt'])) ?> bezahlt? Neuere Striche bleiben offen.">Nur <?= e(money($z['angefragt'])) ?> bezahlt</button></form>
                 <?php endif; ?>
-                <?php if ($konto !== null && $mailBereit && $p['email'] !== '' && $z['betrag'] > 0): ?>
-                  <?= $formular('anfordern', $pid) ?><button class="btn btn--sec btn--sm" type="submit" data-confirm="<?= e((string)$p['verknuepft']) ?> per E-Mail bitten, <?= e(money($z['betrag'])) ?> zu überweisen?">E-Mail</button></form>
-                <?php endif; ?>
                 <a class="btn btn--sec btn--sm" href="<?= e(url('getraenke_striche_pdf', ['id' => $pid])) ?>" target="_blank" rel="noopener">PDF</a>
               <?php else: ?>
                 <?= $formular('person_loeschen', $pid) ?><button class="btn btn--sec btn--sm" type="submit" data-confirm="<?= e((string)$p['name']) ?> von der Strichliste nehmen? Auch die bezahlten Striche werden gelöscht.">Löschen</button></form>
               <?php endif; ?>
-            </div></td>
+              <?php $hindernis = strich_mail_hindernis($p, $z['betrag'], $konto, $mailBereit); ?>
+              <?php if ($hindernis === ''): ?>
+                <?= $formular('anfordern', $pid) ?><button class="btn btn--sec btn--sm" type="submit" data-confirm="<?= e((string)$p['verknuepft']) ?> per E-Mail bitten, <?= e(money($z['betrag'])) ?> zu überweisen?">E-Mail</button></form>
+              <?php else: ?>
+                <button class="btn btn--sec btn--sm" type="button" disabled>E-Mail</button>
+              <?php endif; ?>
+            </div><?php if ($hindernis !== ''): ?><div class="small muted">E-Mail: <?= e($hindernis) ?></div><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -159,7 +162,7 @@ $formular = static fn(string $aktion, int $personId): string => '<form method="p
             <button class="btn btn--sm" type="submit" data-confirm="Alle mit offenem Betrag und E-Mail-Adresse um Überweisung bitten? Wer um genau diesen Betrag schon gebeten wurde, bekommt keine zweite E-Mail.">Alle um Zahlung bitten</button></form>
         <?php endif; ?>
       </div></div>
-    <?php if ($konto === null): ?><p class="small">Für die Zahlungsbitte fehlt das Vereinskonto: Kontoinhaber und gültige IBAN eintragen unter <em>Verwaltung → Einstellungen → Getränke</em>.</p><?php endif; ?>
+    <?php if ($konto === null): ?><p class="small">Für die Zahlungsbitte fehlt das Vereinskonto: Kontoinhaber und eine gültige IBAN eintragen unter <em>Verwaltung → Einstellungen → Getränke</em>.</p><?php endif; ?>
     <?php if (!$mailBereit): ?><p class="small">Der E-Mail-Versand ist nicht eingerichtet (<em>Verwaltung → Einstellungen → E-Mail</em>).</p><?php endif; ?>
     <p class="small muted">Die E-Mail-Adresse kommt vom Benutzer oder Kontakt, mit dem die Person verknüpft ist.</p>
     <form method="post" action="<?= e(url('getraenke_striche')) ?>" class="getraenke-buchen"><?= csrf_field() ?>

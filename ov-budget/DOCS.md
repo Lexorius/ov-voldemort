@@ -2205,8 +2205,9 @@ bei jeder Überweisung), **IBAN** und die **E-Mail der Kasse**. Danach gibt es
 auf der Strichliste:
 
 - *PDF* bei jeder Person: Getränke, Preise, Summe und der GiroCode;
-- *E-Mail* bei jeder verknüpften Person: die Bitte, den Betrag auf das
-  Vereinskonto zu überweisen, mit Abrechnung und GiroCode im Anhang;
+- *E-Mail* bei jeder Person: die Bitte, den Betrag auf das Vereinskonto zu
+  überweisen, mit Abrechnung und GiroCode im Anhang. Ist der Knopf gesperrt,
+  steht der Grund daneben;
 - *Alle um Zahlung bitten*: dasselbe an alle mit offenem Betrag und
   E-Mail-Adresse. Wer um genau diesen Stand schon gebeten wurde, bleibt außen
   vor; nach neuen Strichen nennt die nächste E-Mail den ganzen offenen Betrag.

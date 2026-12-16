@@ -192,6 +192,7 @@ $GLOBALS['verboten'] = '';
 
 /* ---------- IBAN, GiroCode, QR ---------- */
 $check('IBAN: Leerzeichen und Kleinbuchstaben egal, Prüfziffer und Länge zählen', iban_sauber('de89 3704 0044 0532 0130 00') === 'DE89370400440532013000'
+    && array_unique(array_map('iban_sauber', ["DE89\u{a0}3704\u{202f}0044 0532 0130 00", "\u{200e}DE89-3704-0044-0532-0130-00", 'IBAN: DE89 3704 0044 0532 0130 00'])) === ['DE89370400440532013000']
     && iban_sauber('DE88370400440532013000') === '' && iban_sauber('DE8937040044053201300') === '' && iban_sauber('') === '' && iban_sauber('AT611904300234573201') !== '');
 $check('GiroCode: Zeilen wie im Standard, Betrag mit Punkt', explode("\n", girocode_text("Förder\nverein", 'DE89370400440532013000', 1234.5, 'Getränke Anna'))
     === ['BCD', '002', '1', 'SCT', '', 'Förder verein', 'DE89370400440532013000', 'EUR1234.50', '', '', 'Getränke Anna']);
@@ -250,6 +251,10 @@ $check('Striche ohne Preis: keine E-Mail über 0 Euro', !strich_anfordern($perso
 $gesamt = strich_pdf_gesamt($GLOBALS['personen'], $tabelle, $jetzt);
 $check('Gesamtliste: alle mit offenen Strichen und die Summe', str_contains($gesamt, 'Anna Klein') && str_contains($gesamt, OvbPdf::kodieren('Ben <Groß>')) && !str_contains($gesamt, 'Clara') && str_contains($gesamt, OvbPdf::kodieren(money(5.1))));
 
+$grund = static fn(array $p, float $betrag = 4.1, ?array $k = ['x'], bool $mail = true): string => strich_mail_hindernis($p, $betrag, $k, $mail);
+$check('Grund, warum keine E-Mail geht', $grund($person(1)) === '' && $grund($person(1), 0.0) === 'kein Betrag offen' && $grund($person(4)) === 'mit niemandem verknüpft'
+    && $grund(['email' => ''] + $person(1)) === 'keine E-Mail-Adresse bei Anna Klein' && str_contains($grund($person(1), 4.1, ['x'], false), 'nicht eingerichtet') && str_contains($grund($person(1), 4.1, null), 'ungültig'));
+
 /* ---------- Ansicht ---------- */
 $ansicht = static function (array $d) use ($app, $konto): string {
     extract($d + ['stamm' => strich_stamm(), 'konto' => $konto, 'mailBereit' => true]);
@@ -271,7 +276,7 @@ $check('Ansicht: QR-Code und Adresse je Getränk, Skripte fürs Zeichnen angefor
 $html = $ansicht(['personen' => [], 'tabelle' => [], 'getraenke' => [], 'letzte' => [], 'plaetze' => [], 'platz' => null, 'abholbar' => false]);
 $check('leere Ansicht führt zum Zugang', $GLOBALS['ovb_qr_js'] === false && str_contains($html, 'QR-Code erzeugen') && str_contains($html, 'niemand auf der Strichliste'));
 $html = $ansicht(['personen' => $GLOBALS['personen'], 'tabelle' => $tabelle, 'getraenke' => $GLOBALS['getraenke'], 'letzte' => [], 'plaetze' => [], 'platz' => null, 'abholbar' => false, 'konto' => null]);
-$check('Ansicht ohne Konto: Hinweis, keine Knöpfe für E-Mails', str_contains($html, 'fehlt das Vereinskonto') && !str_contains($html, 'anfordern"') && str_contains($html, 'getraenke_striche_pdf'));
+$check('Ansicht ohne Konto: Hinweis, keine Knöpfe für E-Mails', str_contains($html, 'fehlt das Vereinskonto') && !str_contains($html, 'anfordern"') && str_contains($html, ' disabled>E-Mail<') && str_contains($html, 'getraenke_striche_pdf'));
 
 $leeren($tmp);
 echo "$ok bestanden, $fail fehlgeschlagen\n";

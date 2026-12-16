@@ -21,10 +21,13 @@ const GIROCODE_MAX_BYTES = 331;
 /* IBAN und Inhalt des GiroCodes                                         */
 /* ==================================================================== */
 
-/** IBAN ohne Leerzeichen und in Großbuchstaben; '' = keine gültige IBAN (Prüfziffer). Reine Funktion. */
+/**
+ * IBAN ohne Leerzeichen und in Großbuchstaben; '' = keine gültige IBAN (Prüfziffer). Kopierte IBANs bringen oft
+ * geschützte Leerzeichen, unsichtbare Zeichen, Bindestriche oder ein „IBAN:“ mit. Reine Funktion.
+ */
 function iban_sauber(string $iban): string
 {
-    $iban = strtoupper((string)preg_replace('/\s+/', '', $iban));
+    $iban = strtoupper((string)preg_replace('/^[^A-Z0-9]*IBAN\b|[^A-Z0-9]+/iu', '', $iban));
     if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/D', $iban) || (str_starts_with($iban, 'DE') && strlen($iban) !== 22)) {
         return '';
     }

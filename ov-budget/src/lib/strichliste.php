@@ -299,6 +299,21 @@ function strich_konto(): ?array
     return $inhaber !== '' && $iban !== '' ? ['inhaber' => $inhaber, 'iban' => $iban] : null;
 }
 
+/** Warum geht an diese Person gerade keine Zahlungsbitte? '' = es geht. */
+function strich_mail_hindernis(array $p, float $betrag, ?array $konto, bool $mailBereit): string
+{
+    return match (true) {
+        $konto === null && trim((string)setting('getraenke_konto_inhaber', '')) === '' => 'Kontoinhaber fehlt in den Einstellungen',
+        $konto === null && trim((string)setting('getraenke_konto_iban', '')) === '' => 'IBAN fehlt in den Einstellungen',
+        $konto === null => 'IBAN in den Einstellungen ist ungültig',
+        !$mailBereit => 'E-Mail-Versand ist nicht eingerichtet',
+        $p['verknuepft'] === null => 'mit niemandem verknüpft',
+        !mail_adresse_gueltig((string)$p['email']) => 'keine E-Mail-Adresse bei ' . $p['verknuepft'],
+        $betrag <= 0 => 'kein Betrag offen',
+        default => '',
+    };
+}
+
 /** Was eine Person gerade offen hat, je Getränk und Preis: ['posten', 'betrag', 'bis_id', 'von', 'bis'] */
 function strich_rechnung(array $p): array
 {

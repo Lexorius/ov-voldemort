@@ -1,5 +1,13 @@
 # Änderungsverlauf
 
+## 2.1.105.0
+
+- **Strichliste: Der Knopf *E-Mail* steht jetzt bei jeder Person.** Geht
+  gerade keine Nachricht, ist er gesperrt und der Grund steht daneben – etwa
+  eine ungültige IBAN, kein eingerichteter E-Mail-Versand oder keine Adresse.
+- **Behoben: kopierte IBAN wurde abgelehnt**, wenn sie geschützte Leerzeichen,
+  unsichtbare Zeichen, Bindestriche oder ein „IBAN:" davor enthielt.
+
 ## 2.1.104.0
 
 Der Connector bleibt bei 1.11.0, hochzuladen ist nichts.
