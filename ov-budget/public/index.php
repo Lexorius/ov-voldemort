@@ -145,6 +145,7 @@ $routes = [
 
     // Funkgeräte
     'radios'             => 'radios',
+    'funkmessungen'      => 'funkmessungen',
     'radio'              => 'radio',
     'radio_edit'         => 'radio_edit',
     'radio_action'       => 'radio_action',

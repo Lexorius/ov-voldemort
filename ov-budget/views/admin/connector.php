@@ -88,6 +88,11 @@ $neu = $c === null;
              <?= (int)($c['fuer_einweisung'] ?? 0) === 1 ? 'checked' : '' ?>>
       <label for="fuer_einweisung">Fahrzeuge: Einweisung melden per QR-Code</label>
     </div>
+    <div class="field field--check">
+      <input type="checkbox" id="fuer_funkmessung" name="fuer_funkmessung" value="1"
+             <?= (int)($c['fuer_funkmessung'] ?? 0) === 1 ? 'checked' : '' ?>>
+      <label for="fuer_funkmessung">Funk: Feldstärke und Funkzelle messen per QR-Code</label>
+    </div>
     <small class="muted" style="margin-top:-.6rem">Beides zusammen ist möglich – ein Connector, eine Kopplung.</small>
     <div class="field field--check">
       <input type="checkbox" id="is_active" name="is_active" value="1"

@@ -3302,6 +3302,31 @@ SQL);
         $say('Strichliste: Personen lassen sich mit Benutzern und Kontakten verknuepfen.');
     }
     $merken('122_strichliste_abrechnung');
+
+    /* ---------- 123: Funkmessung – Feldstaerke und Funkzelle mit Standort per QR-Code ---------- */
+    if (ovb_table_exists($pdo, 'connectors') && !ovb_column_exists($pdo, 'connectors', 'fuer_funkmessung')) {
+        $pdo->exec('ALTER TABLE connectors ADD COLUMN fuer_funkmessung TINYINT(1) NOT NULL DEFAULT 0 AFTER fuer_einweisung');
+    }
+    if (!ovb_table_exists($pdo, 'funkmessungen')) {
+        $pdo->exec("CREATE TABLE funkmessungen (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  uid         CHAR(32)     NOT NULL,
+  gemessen_am DATETIME     NOT NULL,
+  lat         DECIMAL(9,6) NOT NULL,
+  lng         DECIMAL(9,6) NOT NULL,
+  genauigkeit SMALLINT UNSIGNED NULL,
+  dbm         SMALLINT     NULL,
+  zelle       VARCHAR(20)  NOT NULL DEFAULT '',
+  geraet      ENUM('hrt','mrt') NOT NULL DEFAULT 'hrt',
+  melder      VARCHAR(60)  NOT NULL DEFAULT '',
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_funkmessung_uid (uid),
+  KEY idx_funkmessung_zeit (gemessen_am)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $say('Tabelle funkmessungen angelegt.');
+    }
+    $merken('123_funkmessung');
 }
 
 /**

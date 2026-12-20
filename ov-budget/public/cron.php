@@ -155,6 +155,18 @@ $abrufe = [
             'QR: %d Einweisung(en) geholt, %d übernommen%s%s', $res['geholt'], $res['uebernommen'],
             $res['fehler'] ? ', ' . $res['fehler'] . ' unbrauchbar' : '', $res['gedruckt'] ? ', ' . $res['gedruckt'] . ' gedruckt' : '')]];
     },
+    'Funkmessung' => static function (): array {
+        if (!funk_due()) {
+            return [];
+        }
+        $res = funk_sync();
+        if ($res['gesendet'] === 0 && $res['geholt'] === 0) {
+            return [];
+        }
+        return [['status' => $res['fehler'] ? 'fehler' : 'ok', 'message' => sprintf(
+            'QR: %d Funkmessung(en) geholt, %d übernommen%s', $res['geholt'], $res['uebernommen'],
+            $res['fehler'] ? ', ' . $res['fehler'] . ' unbrauchbar' : '')]];
+    },
     'Newsletter' => static function (): array {
         $aus = [];
         $r = newsletter_versand_abarbeiten(max(1, setting_int('newsletter_je_abruf', 50)));

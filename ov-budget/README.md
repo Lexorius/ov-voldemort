@@ -381,6 +381,10 @@ dessen Hoster PHP als Apache-Modul betreibt.
   Einweisung" stehen in einem Formular hinter einem QR-Code für die
   Fahrzeughalle – Name, Ausbilder, Fahrzeuge anhaken; das Formular lässt
   sich für die Nächsten neu starten, der Ausbilder bleibt gemerkt
+- **Funkmessung**: Feldstärke und Funkzelle des Digitalfunks per QR-Code
+  melden, mit Standort, Genauigkeit und Uhrzeit vom Handy – verschlüsselt,
+  auch aus dem Funkloch; Rohdaten mit Filter und CSV, Raster der Feldstärke
+  über OpenStreetMap
 - **Vordruck für die Helferakte** als PDF aus jeder Meldung, mit Feldern für
   Ort, Datum und beide Unterschriften; auf Wunsch druckt ein **IPP-Drucker**
   im eigenen Netz ihn von selbst (höchstens 30 je Stunde)
@@ -406,8 +410,8 @@ dessen Hoster PHP als Apache-Modul betreibt.
 ### Connector
 - Kleines PHP-Skript auf einem öffentlichen Webserver für alles, was ohne
   Anmeldung erreichbar sein muss: Einladungen, Abstimmungen, Standortmeldung,
-  „Gerät ist da", Zählerstand, Getränke und Einweisung in Fahrzeuge per
-  QR-Code, Strichliste per NFC, Abmeldelink des Newsletters
+  „Gerät ist da", Zählerstand, Getränke, Einweisung in Fahrzeuge und
+  Funkmessung per QR-Code, Strichliste per NFC, Abmeldelink des Newsletters
 - Ende-zu-Ende verschlüsselt (ECDH, AES-GCM), der Connector sieht nur
   Chiffrate; die Anwendung holt die Meldungen alle zwei Minuten ab
 - **Fußzeile mit Betreiber, Impressum und Datenschutz**, aus den

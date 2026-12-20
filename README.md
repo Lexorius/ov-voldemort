@@ -204,6 +204,12 @@ CVE-2026-150630) – dort ist **8.4.29 oder neuer** nötig.
   eingewiesen wurde, trägt seinen Namen und den des Ausbilders ein und hakt
   die Fahrzeuge an; daraus entsteht der **Vordruck für die Helferakte** als
   PDF, auf Wunsch von selbst gedruckt auf einem IPP-Drucker im eigenen Netz.
+* **Funkmessung** – Feldstärke und Funkzelle des Digitalfunks von unterwegs:
+  am Funkgerät abgelesen, am Handy eingetragen, Standort und Uhrzeit legt
+  das Handy dazu – verschlüsselt über den Connector, auch aus dem Funkloch
+  (das Handy merkt sich die Messung). Im Multitool als **Rohdaten** (Filter
+  nach Tagen, CSV) und als **Raster über OpenStreetMap**; wo niemand
+  gemessen hat, bleibt die Karte leer.
   Die Fahrzeugliste liegt beim Connector nur verschlüsselt – der Schlüssel
   steht im QR-Code.
 * **Technisches Material** – Geräte wie Pumpen und Aggregate und Material in
@@ -585,7 +591,8 @@ bekommt eine eigene Kopplung und trägt, wofür er zuständig ist: **Fahrzeuge**
 (Standort per QR-Code), **Veranstaltungen** (Einladungen), **Bestand** („Gerät
 ist da"), **Zähler** (Stand per QR-Code), **Abstimmungen** (Umfragen),
 **Getränke** („ist leer", Strichliste), **Newsletter** (Abmeldelink), **Einweisung**
-(Formular für die Einweisung in Fahrzeuge) – auch mehreres zugleich.
+(Formular für die Einweisung in Fahrzeuge), **Funkmessung** (Feldstärke und
+Funkzelle mit Standort) – auch mehreres zugleich.
 
 ### Standortmeldung per QR-Code
 
@@ -647,6 +654,15 @@ Geheimtext, der Schlüssel steht im QR-Code hinter dem `#` und erreicht den
 Server nie. Auch die Meldung ist verschlüsselt und nach dem Abholen
 gelöscht. Im Multitool wird daraus der Vordruck für die Unterschriften, auf
 Wunsch gleich gedruckt (*Fahrzeuge → Einweisungen*).
+
+### Funkmessung über den Connector
+
+Ein QR-Code für alle, die messen. Die Seite fragt Geräteart, Funkzelle und
+Feldstärke ab (oder *kein Empfang*); Standort, Genauigkeit und Uhrzeit
+kommen vom Handy. Alles zusammen wird im Browser verschlüsselt – der
+Connector sieht nur, dass ein Paket ankam. Ohne Handynetz merkt sich das
+Handy die Messung und schickt sie später. Im Multitool stehen die Messungen
+als Liste und als Karte unter *Funkgeräte → Funkmessung*.
 
 ### Getränke über den Connector
 

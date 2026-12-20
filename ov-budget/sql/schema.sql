@@ -954,6 +954,7 @@ CREATE TABLE IF NOT EXISTS connectors (
   fuer_getraenke       TINYINT(1)   NOT NULL DEFAULT 0,
   fuer_newsletter      TINYINT(1)   NOT NULL DEFAULT 0,
   fuer_einweisung      TINYINT(1)   NOT NULL DEFAULT 0,
+  fuer_funkmessung     TINYINT(1)   NOT NULL DEFAULT 0,
   is_active            TINYINT(1)   NOT NULL DEFAULT 1,
   -- unser Schluesselpaar fuer diesen Connector und sein oeffentlicher Schluessel
   pem                  TEXT         NULL,
@@ -2577,6 +2578,26 @@ CREATE TABLE IF NOT EXISTS einweisungen (
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_einweisung_zeit (gemeldet_am)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Funkmessungen: Feldstaerke (dBm) und Funkzelle des TETRA-Netzes mit dem Standort des Handys, gemeldet
+-- ueber den QR-Code eines Connectors. dbm NULL heisst: kein Empfang. genauigkeit ist die des Standorts
+-- in Metern. uid ist die Pruefsumme des verschluesselten Pakets - dieselbe Messung kommt nie doppelt an.
+CREATE TABLE IF NOT EXISTS funkmessungen (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  uid         CHAR(32)     NOT NULL,
+  gemessen_am DATETIME     NOT NULL,
+  lat         DECIMAL(9,6) NOT NULL,
+  lng         DECIMAL(9,6) NOT NULL,
+  genauigkeit SMALLINT UNSIGNED NULL,
+  dbm         SMALLINT     NULL,
+  zelle       VARCHAR(20)  NOT NULL DEFAULT '',
+  geraet      ENUM('hrt','mrt') NOT NULL DEFAULT 'hrt',
+  melder      VARCHAR(60)  NOT NULL DEFAULT '',
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_funkmessung_uid (uid),
+  KEY idx_funkmessung_zeit (gemessen_am)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS=1;

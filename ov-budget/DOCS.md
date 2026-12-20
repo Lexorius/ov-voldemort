@@ -809,6 +809,8 @@ Name beim Thema. Nicht zugeordnete Felder landen in der Beschreibung.
 ## Funkgeräte
 
 Das Modul führt die Geräte selbst – die Karten darin stehen im Kartenmodul.
+Wo der Digitalfunk hinreicht, zeigt die **Funkmessung** – siehe *Funkmessung:
+Feldstärke und Funkzelle auf der Karte* weiter unten.
 
 * **Je Gerät:** Bezeichnung, Art (HRT, MRT, FRT, Meldeempfänger, Analogfunk …),
   Status, Hersteller, Modell, Seriennummer, Inventarnummer, Funkrufname,
@@ -2484,6 +2486,98 @@ Wer den QR-Code hat, kann die Liste lesen und Einweisungen melden – mehr
 nicht. Hängt der Code einmal dort, wo er nicht hängen soll: *Neu erzeugen*
 macht einen neuen Zugang mit neuem Schlüssel; der alte Code gilt dann nicht
 mehr, und Meldungen darüber werden verworfen.
+
+## Funkmessung: Feldstärke und Funkzelle auf der Karte
+
+Wo reicht der Digitalfunk hin, und wo nicht? Die Funkmessung sammelt dazu
+Messwerte von unterwegs und zeigt sie als Liste und als Karte. Zu finden
+unter *Funkgeräte → Funkmessung*; sehen darf sie, wer die Funkgeräte sehen
+darf, verwalten die Leitung.
+
+### Einrichten
+
+1. Unter *Verwaltung → Connectoren* beim Connector **Funk: Feldstärke und
+   Funkzelle messen per QR-Code** anhaken (Connector ab 1.12.0).
+2. Unter *Funkgeräte → Funkmessung* den **QR-Code zum Messen** aufklappen,
+   drucken oder als Bild an die Messenden geben. Es gibt einen Code für alle.
+
+### Messen
+
+Ein Handy kann die Feldstärke des Digitalfunks nicht selbst messen. Sie wird
+am Funkgerät abgelesen (bei den meisten Geräten im Servicemenü, als Wert in
+dBm zusammen mit der Funkzelle) und eingetippt:
+
+* **Gemessen mit** – Handfunkgerät oder Fahrzeugfunkgerät. Ein
+  Fahrzeugfunkgerät mit Dachantenne empfängt am selben Ort deutlich besser;
+  die Karte lässt sich danach trennen.
+* **Funkzelle** – so, wie das Funkgerät sie anzeigt (zum Beispiel die LA).
+* **Feldstärke** – nur die Zahl: `87` heißt −87 dBm. Angenommen wird 20 bis
+  130.
+* **Kein Empfang** – wenn das Funkgerät an dieser Stelle kein Netz hat. Das
+  sind die wichtigsten Punkte der Karte; ohne sie sähe ein Funkloch aus wie
+  eine Stelle, an der niemand war.
+* **Name** – freiwillig.
+
+Standort, Genauigkeit und Uhrzeit kommen vom Handy. Die Seite zeigt, wie
+genau der Standort gerade ist; unter freiem Himmel wird er besser. Nach dem
+Senden bleiben Geräteart, Funkzelle und Name stehen – für die nächste
+Messung reicht die neue Zahl.
+
+**Ohne Handynetz** geht nichts verloren: Das Handy merkt sich die Messung
+(schon verschlüsselt) und schickt sie, sobald die Seite wieder Netz hat.
+Dazu die Seite offen lassen oder später noch einmal öffnen. Eine Messung
+darf bis zu 30 Tage alt ankommen; es gilt die Uhrzeit, zu der gemessen wurde.
+
+### Rohdaten
+
+Die Liste zeigt jede Messung mit Zeitpunkt, Feldstärke, Funkzelle,
+Geräteart, Standort, Genauigkeit und Name. Der Filter darüber grenzt ein:
+**von – bis** (Tage), Geräteart, Funkzelle und *Standort genauer als*. Ein
+Klick auf eine Spaltenüberschrift sortiert, ein zweiter dreht die Richtung.
+*Als CSV laden* gibt genau das aus, was der Filter zeigt. Eine vertippte
+Messung löscht die Leitung in der Zeile.
+
+Abgeholt wird alle fünf Minuten, mit *Jetzt abholen* sofort.
+
+### Karte
+
+Über der Karte von OpenStreetMap liegt ein Raster in fünf Stufen:
+
+| Stufe | Feldstärke |
+|---|---|
+| sehr gut (dunkelblau) | ab −75 dBm |
+| gut (hellblau) | ab −85 dBm |
+| ausreichend (grau) | ab −95 dBm |
+| schwach (orange) | ab −105 dBm |
+| kaum / kein Empfang (rot) | darunter |
+
+Die Grenzen sind Erfahrungswerte für Handfunkgeräte, keine Norm. Blau und
+Rot sind so gewählt, dass sie sich auch ohne Rot-Grün-Unterscheidung
+auseinanderhalten lassen; die Stufe steht zusätzlich als Wort unter der
+Karte, sobald der Zeiger auf einem Feld steht (am Handy: antippen).
+
+So wird gerechnet: Jedes Feld bekommt den Mittelwert der Messungen im
+Umkreis der **Reichweite** (100 m bis 1 km, Vorgabe 300 m); nahe Messungen
+zählen mehr. Ein Feld ist ein Fünftel der Reichweite breit. **Wo im Umkreis
+niemand gemessen hat, bleibt die Karte leer** – eine Farbe dort wäre
+geraten. *Kein Empfang* geht mit −115 dBm ein. Gerechnet werden höchstens
+die neuesten 10 000 Messungen des Filters.
+
+Die Karte ist eine Schätzung zwischen Messpunkten, keine Funknetzplanung:
+Gebäude, Gelände und Wetter stehen nicht darin. Ab Zoomstufe 15 erscheinen
+die einzelnen Messpunkte – daran ist zu sehen, worauf ein Feld beruht.
+
+### Was der Connector sieht
+
+Nichts vom Inhalt. Feldstärke, Funkzelle, Geräteart, Standort, Uhrzeit und
+Name werden im Browser für den Schlüssel von OV-Multitool verschlüsselt;
+beim Connector liegt nur Geheimtext, und der ist nach dem Abholen gelöscht.
+Wer den QR-Code hat, kann Messungen melden, aber keine lesen. *Neu erzeugen*
+macht einen neuen Zugang; der alte Code gilt dann nicht mehr, und
+Messungen, die noch auf einem Handy warten, kommen nicht mehr an.
+
+Eine Messung mit Name sagt, wo jemand zu einer bestimmten Zeit war. Der
+Name ist deshalb freiwillig, und die Liste ist nicht für alle sichtbar.
 
 ## Mehrere Fahrzeuge auf einmal bearbeiten
 

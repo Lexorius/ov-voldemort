@@ -15,6 +15,7 @@ declare(strict_types=1);
  *   Getränke        – „ist leer" oder „wird knapp" vom QR-Code am Lagerplatz; Strichliste per NFC-Tag
  *   Newsletter      – der Abmeldelink: wer nichts mehr bekommen will, landet auf einer Sperrliste
  *   Einweisung      – Formular „Einweisung in Fahrzeuge" vom QR-Code in der Fahrzeughalle
+ *   Funkmessung     – Feldstärke und Funkzelle mit dem Standort des Handys
  *
  * Beides nimmt er entgegen und gibt es an OV-Multitool weiter – mehr nicht.
  *
@@ -38,13 +39,15 @@ declare(strict_types=1);
  *    erst der Browser entschlüsselt.
  * 1e. Wer auf der Strichliste steht, weiß er nicht: Der Name liegt im Cookie des Handys, aber nur als
  *    Geheimtext; der Schlüssel steht im NFC-Tag hinter dem #. Der Strich kommt verschlüsselt an.
+ * 1f. Von einer Funkmessung sieht er nichts: Feldstärke, Funkzelle, Standort, Zeitpunkt und Name
+ *    verschlüsselt der Browser gemeinsam. Hier liegt, wann ein Paket ankam – nicht, was drinsteht.
  * 2. Er redet nur mit einem gekoppelten OV-Multitool. Die Kopplung passiert
  *    einmalig mit einem Code, danach ist jede Anfrage signiert.
  *
  * Gespeichert wird in Dateien unterhalb von daten/ – keine Datenbank nötig.
  */
 
-const CON_VERSION = '1.11.0';
+const CON_VERSION = '1.12.0';
 
 /** Höchstalter einer signierten Anfrage in Sekunden (gegen Wiedereinspielen) */
 const CON_ZEITFENSTER = 300;
@@ -83,6 +86,10 @@ const CON_GETRAENKE_STAND = ['leer', 'knapp', 'ok'];
 const CON_LIMIT_EINWEISUNG = 60;
 /** Größte verschlüsselte Fahrzeugliste in Byte (base64url) */
 const CON_MAX_EINWEISUNGSLISTE = 65536;
+/** Funkmessungen je Zugang und Stunde – auf einer Messfahrt tippen mehrere alle paar Sekunden eine */
+const CON_LIMIT_FUNK = 1200;
+/** Funkmessungen je Anschluss und Stunde – eigener Zähler: aus dem Funkloch kommen die gemerkten auf einmal */
+const CON_LIMIT_FUNK_ANSCHLUSS = 900;
 /** Abmeldungen vom Newsletter je Anschluss und Stunde */
 const CON_LIMIT_ABMELDUNG = 20;
 
@@ -1366,6 +1373,89 @@ function con_einweisungsmeldungen_abholen(int $max = 200, ?array &$behalten = nu
 }
 
 /* ==================================================================== */
+/* Funkmessung: Feldstärke und Funkzelle mit Standort                    */
+/* ==================================================================== */
+
+/**
+ * Die Zugänge kommen komplett von OV-Multitool und ersetzen die bisherigen – als Prüfsummen,
+ * den Zugang selbst kennt nur der QR-Code. Mehr braucht die Seite nicht: Das Formular ist
+ * immer dasselbe. Meldungen zurückgezogener Zugänge fliegen weg.
+ */
+function con_funk_setzen(array $kennungen): int
+{
+    $neu = [];
+    foreach ($kennungen as $kennung) {
+        $kennung = is_string($kennung) ? strtolower(trim($kennung)) : '';
+        if (preg_match('/^[a-f0-9]{64}$/', $kennung)) {
+            $neu[$kennung] = 1;
+        }
+    }
+    con_schreiben('funk.json', $neu);
+    foreach (glob(con_dir('funkmessungen') . '/*') ?: [] as $ordner) {
+        if (!isset($neu[basename($ordner)])) {
+            con_ordner_leeren($ordner);
+            @rmdir($ordner);
+        }
+    }
+    return count($neu);
+}
+
+/** Gilt dieser Zugang? Rückgabe: seine Prüfsumme – oder null */
+function con_funk(string $token): ?string
+{
+    if (!con_token_gueltig($token)) {
+        return null;
+    }
+    $kennung = con_kennung($token);
+    return isset(con_lesen('funk.json')[$kennung]) ? $kennung : null;
+}
+
+/** Eine Messung ablegen – verschlüsselt, der Connector liest sie nicht */
+function con_funkmessung_ablegen(string $token, string $inhalt): void
+{
+    $kennung = con_funk($token);
+    if ($kennung === null) {
+        throw new ConException('Dieser QR-Code gilt nicht (mehr).');
+    }
+    if ($inhalt === '' || strlen($inhalt) > CON_MAX_MELDUNG || !preg_match('/^[A-Za-z0-9_-]+$/', $inhalt)) {
+        throw new ConException('Die Messung hat eine unerwartete Form.');
+    }
+    if (!con_limit_frei('f:' . $kennung, CON_LIMIT_FUNK)) {
+        throw new ConException('Gerade kamen sehr viele Messungen. Bitte später erneut.', 429);
+    }
+    $ordner = con_dir('funkmessungen/' . $kennung);
+    $offen = glob($ordner . '/*.json') ?: [];
+    if (count($offen) >= CON_MAX_OFFEN) {
+        sort($offen);
+        @unlink($offen[0]);
+    }
+    file_put_contents($ordner . '/' . sprintf('%d-%s.json', time(), bin2hex(random_bytes(5))),
+        json_encode(['ts' => time(), 'daten' => $inhalt], JSON_UNESCAPED_SLASHES));
+}
+
+/** Messungen abholen – gelöscht wird nach con_abgeholt() */
+function con_funkmessungen_abholen(int $max = 200, ?array &$behalten = null): array
+{
+    $out = [];
+    foreach (glob(con_dir('funkmessungen') . '/*') ?: [] as $ordner) {
+        $kennung = basename($ordner);
+        $dateien = glob($ordner . '/*.json') ?: [];
+        sort($dateien);
+        foreach ($dateien as $datei) {
+            if (count($out) >= $max) {
+                break 2;
+            }
+            $roh = json_decode((string)@file_get_contents($datei), true);
+            con_abgeholt($datei, $behalten);
+            if (is_array($roh) && isset($roh['daten'])) {
+                $out[] = ['zugang' => $kennung, 'ts' => (int)($roh['ts'] ?? 0), 'daten' => (string)$roh['daten']];
+            }
+        }
+    }
+    return $out;
+}
+
+/* ==================================================================== */
 /* Newsletter: Abmeldungen                                               */
 /* ==================================================================== */
 
@@ -1493,10 +1583,10 @@ function con_manifest_erzeugen(string $wurzel): array
 function con_daten_erwartet(string $name, bool $istOrdner): bool
 {
     if ($istOrdner) {
-        return in_array($name, ['meldungen', 'rueckmeldungen', 'bestandsmeldungen', 'zaehlerstaende', 'umfrageantworten', 'getraenkemeldungen', 'abmeldungen', 'einweisungsmeldungen'], true);
+        return in_array($name, ['meldungen', 'rueckmeldungen', 'bestandsmeldungen', 'zaehlerstaende', 'umfrageantworten', 'getraenkemeldungen', 'abmeldungen', 'einweisungsmeldungen', 'funkmessungen'], true);
     }
     if (in_array($name, ['.htaccess', 'index.html', 'kopplung.json', 'kopplungscode.txt', 'fahrzeuge.json', 'einstellungen.json',
-                         'veranstaltungen.json', 'einladungen.json', 'bestand.json', 'zaehler.json', 'umfragen.json', 'getraenke.json', 'einweisung.json',
+                         'veranstaltungen.json', 'einladungen.json', 'bestand.json', 'zaehler.json', 'umfragen.json', 'getraenke.json', 'einweisung.json', 'funk.json',
                          'nonces.json', 'limit.json', 'abholung.json', 'protokoll.log'], true)) {
         return true;
     }
@@ -1648,6 +1738,8 @@ function con_status(): array
         'getraenkemeldungen' => $zaehlen('getraenkemeldungen'),
         'einweisung'      => count(con_lesen('einweisung.json')),
         'einweisungsmeldungen' => $zaehlen('einweisungsmeldungen'),
+        'funk'            => count(con_lesen('funk.json')),
+        'funkmessungen'   => $zaehlen('funkmessungen'),
         'schreibbar'      => is_writable(con_dir()),
         'frei'            => (int)max(0, (float)@disk_free_space(con_dir())),
     ];

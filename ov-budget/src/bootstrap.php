@@ -69,6 +69,7 @@ require __DIR__ . '/lib/material.php';
 require __DIR__ . '/lib/belegliste.php';
 require __DIR__ . '/lib/ipp.php';
 require __DIR__ . '/lib/einweisung.php';
+require __DIR__ . '/lib/funkmessung.php';
 require __DIR__ . '/lib/sims.php';
 require __DIR__ . '/lib/radios.php';
 require __DIR__ . '/lib/backup.php';

@@ -25,6 +25,10 @@ Aufgaben:
 * **Einweisung** – Einweisung in Fahrzeuge melden. In der Fahrzeughalle hängt
   ein QR-Code; die Seite fragt den Namen, den Einweisenden und die Fahrzeuge
   ab. Daraus entsteht in OV-Multitool der Vordruck für die Helferakte.
+* **Funkmessung** – Feldstärke und Funkzelle des Digitalfunks melden. Die
+  Seite fragt ab, was am Funkgerät steht; Standort, Genauigkeit und Uhrzeit
+  legt das Handy dazu. Ohne Netz merkt sich das Handy die Messung und
+  schickt sie später.
 * **Newsletter** – der Abmeldelink. Jede Newsletter-Mail trägt einen Link
   hierher; ein Klick und eine Bestätigung, und OV-Multitool setzt die Adresse
   auf seine Sperrliste.
@@ -73,6 +77,10 @@ Er weiß auch **nicht, um wen es geht**:
   erreicht den Server nie; erst der Browser entschlüsselt. Der Connector
   kennt also weder die Fahrzeuge noch – die Meldungen sind verschlüsselt –
   die Namen.
+* **Funkmessung:** Feldstärke, Funkzelle, Standort, Uhrzeit und Name werden
+  im Browser gemeinsam verschlüsselt. Hier liegt, wann ein Paket ankam –
+  nicht, was drinsteht. Vom Zugang ist nur eine Prüfsumme gespeichert. Die
+  Warteschlange auf dem Handy enthält ebenfalls nur Geheimtext.
 * **Newsletter:** Vom Abmeldelink kennt der Connector nur eine Kennung, die
   OV-Multitool je Adresse errechnet hat – nie die Adresse selbst. Er merkt
   sich die Kennung, bis sie abgeholt ist.
@@ -274,7 +282,8 @@ connector/
 │   ├── .htaccess      kurze Einladungsadressen (Apache)
 │   └── assets/        Skripte der Seiten – verschlüsseln im Browser:
 │                      melden.js, einladung.js, bestand.js, zaehler.js,
-│                      umfrage.js, getraenke.js, strich.js, einweisung.js
+│                      umfrage.js, getraenke.js, strich.js, einweisung.js,
+│                      funk.js
 ├── src/
 │   ├── connector.php  Ablage, Kopplung, Signaturen, Begrenzungen
 │   ├── seite_start.php       Feld für den Einladungscode
@@ -286,6 +295,7 @@ connector/
 │   ├── seite_getraenke.php   "ist leer" am Lagerplatz
 │   ├── seite_strich.php      Strichliste hinter dem NFC-Tag
 │   ├── seite_einweisung.php  Einweisung in Fahrzeuge melden
+│   ├── seite_funk.php        Funkmessung: Feldstärke und Funkzelle
 │   ├── seite_abmelden.php    Abmeldung vom Newsletter
 │   └── fuss.php              Betreiber, Impressum, Datenschutz
 ├── bin/manifest.php   Prüfsummen festhalten

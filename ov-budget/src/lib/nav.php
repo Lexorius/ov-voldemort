@@ -27,7 +27,7 @@ function nav_module(): array
                         'darf' => can('view_vehicles')],
         'radios'    => ['label' => (string)setting('funk_modul_name', 'Funkgeräte'), 'icon' => '((•))',
                         'route' => 'radios',
-                        'aktiv' => ['radios', 'radio', 'radio_edit', 'radio_group', 'radio_group_edit'],
+                        'aktiv' => ['radios', 'radio', 'radio_edit', 'radio_group', 'radio_group_edit', 'funkmessungen'],
                         'darf' => can('view_radios')],
         // sehen darf es jeder Angemeldete, pflegen die Leitung (manage_material)
         'material'  => ['label' => 'Technisches Material', 'icon' => '🧰',

@@ -1,5 +1,31 @@
 # Änderungsverlauf
 
+## 2.1.106.0
+
+Der Connector wird 1.12.0: bitte die neue Fassung hochladen, sonst gibt es
+die Seite zum Messen nicht.
+
+- **Neu: Funkmessung.** Unter *Funkgeräte → Funkmessung* gibt es einen
+  QR-Code zum Messen. Wer misst, liest am Funkgerät **Feldstärke und
+  Funkzelle** ab und tippt sie am Handy ein; das Handy legt **Standort mit
+  Genauigkeit und Uhrzeit** dazu. Funkzelle, Geräteart (Hand- oder
+  Fahrzeugfunkgerät) und Name bleiben stehen – für die nächste Messung
+  reicht die neue Zahl. *Kein Empfang* lässt sich ebenfalls melden.
+- **Alles verschlüsselt.** Die Messung wird im Browser für OV-Multitool
+  verschlüsselt; der Connector sieht nur, dass ein Paket ankam.
+- **Im Funkloch geht nichts verloren.** Ohne Handynetz merkt sich das Handy
+  die Messung (verschlüsselt) und schickt sie, sobald die Seite wieder Netz
+  hat.
+- **Rohdaten** als Liste: nach Tagen von–bis, Geräteart, Funkzelle und
+  Genauigkeit des Standorts filtern, nach jeder Spalte sortieren, als CSV
+  laden. Die Leitung kann einzelne Messungen löschen.
+- **Karte** über OpenStreetMap: ein Raster zeigt die Feldstärke in fünf
+  Stufen, gerechnet aus den Messungen im wählbaren Umkreis (100 m bis 1 km).
+  Wo niemand gemessen hat, bleibt die Karte leer. Der Wert unter dem Zeiger
+  steht darunter; weit hineingezoomt erscheinen die einzelnen Messpunkte.
+- Einzurichten unter *Verwaltung → Connectoren*: beim Connector **Funk:
+  Feldstärke und Funkzelle messen per QR-Code** anhaken.
+
 ## 2.1.105.1
 
 - **PHP 8.5.14: Sicherheitsfassung vom 17.12.2026.** Das Add-on baut sie beim

@@ -1,7 +1,7 @@
 {
     "programm": "OV-Multitool-Connector",
-    "version": "1.11.0",
-    "erzeugt": "2026-12-16T22:00:24+00:00",
+    "version": "1.12.0",
+    "erzeugt": "2026-12-20T23:19:37+00:00",
     "dateien": {
         "public/.htaccess": {
             "sha256": "856b0741585483dd8d0a5ce8436fb13c66392911df9dcaadbf85bb00c7a68666",
@@ -18,6 +18,10 @@
         "public/assets/einweisung.js": {
             "sha256": "ebb961336d87712ed331e018fe2dd78dabb877859d6d558d4a6446bb3567e22e",
             "bytes": 7969
+        },
+        "public/assets/funk.js": {
+            "sha256": "a9bd39f433cee0f8e4d1bc7f8a85134394a395014de900ef4614c33a54add1b7",
+            "bytes": 10774
         },
         "public/assets/getraenke.js": {
             "sha256": "59fff08cc17a00d864765d6967c20b4b3407917f3a6bb656817561d2f06f312c",
@@ -40,12 +44,12 @@
             "bytes": 5440
         },
         "public/index.php": {
-            "sha256": "5a7cf2f81831c036cc93cf81f5185c34040b1dce2dca83287336d4ec555008d6",
-            "bytes": 27443
+            "sha256": "12b538845a0030bc88ded2c9e97846155d4ed44e739146a73dcec3dd204612be",
+            "bytes": 29839
         },
         "src/connector.php": {
-            "sha256": "8076f55d410a56a8516234a3edfa6e697ca4a94b8c04f60220e30a9f3602e366",
-            "bytes": 65392
+            "sha256": "82a030cae17e54be1c9970d73d7578aee8b241e2687a44a9c5ffd1bf33e77bda",
+            "bytes": 69262
         },
         "src/fuss.php": {
             "sha256": "e4e80039b3ad186c38d45ea76f0c837c81c712e252a71f9ceb034f6f706ded06",
@@ -66,6 +70,10 @@
         "src/seite_einweisung.php": {
             "sha256": "766ae9c83ed3cdf7b78980794380387da9017ce34549193d38e8ee3bcc1e153d",
             "bytes": 5657
+        },
+        "src/seite_funk.php": {
+            "sha256": "8a061f11808063b8d6d459eb288acb1982b47eb10afbb9ed8e6e9c900a33f643",
+            "bytes": 6366
         },
         "src/seite_getraenke.php": {
             "sha256": "b0f76abd18965642c57241c9c736a066777365d4703201392da2a0a729f3e235",

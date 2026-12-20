@@ -38,6 +38,10 @@ declare(strict_types=1);
  *   ?p=einweisungsmeldung   Meldung dazu (POST, verschlüsselt)
  *   ?p=einweisungsliste     Zugang und verschlüsselte Fahrzeugliste setzen (POST, signiert)
  *   ?p=einweisung_abholen   Meldungen abholen (POST, signiert)
+ *   ?p=funk&t=<Zugang>      Seite „Funkmessung": Feldstärke und Funkzelle mit Standort
+ *   ?p=funkmessung          Messung dazu (POST, verschlüsselt)
+ *   ?p=funkzugang           Zugänge setzen (POST, signiert)
+ *   ?p=funk_abholen         Messungen abholen (POST, signiert)
  *   ?p=abmelden&a=<Kennung> Abmeldeseite des Newsletters (GET zeigt, POST meldet ab)
  *   ?p=abmeldungen_abholen  Abmeldungen abholen (POST, signiert)
  *   ?p=zustand              Zahlen für OV-Multitool (POST, signiert)
@@ -448,6 +452,46 @@ try {
             require dirname(__DIR__) . '/src/seite_einweisung.php';
             exit;
 
+        /* ---------------- Funkmessung: Messung vom Handy ---------------- */
+        case 'funkmessung':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                fehler('Nur POST.', 405);
+            }
+            $daten = json_decode(koerper_lesen(), true);
+            if (!is_array($daten)) {
+                fehler('Kein gültiges JSON.');
+            }
+            if (!con_limit_frei('ipf:' . con_anschluss(), CON_LIMIT_FUNK_ANSCHLUSS)) {
+                fehler('Zu viele Messungen von diesem Anschluss. Bitte später erneut.', 429);
+            }
+            con_funkmessung_ablegen(nur_text($daten['t'] ?? ''), nur_text($daten['daten'] ?? ''));
+            antwort(['ok' => true]);
+
+        /* ---------------- Funkmessung: von OV-Multitool, signiert ---------------- */
+        case 'funkzugang':
+            $daten = con_pruefe_anfrage(koerper_lesen(), (string)($_SERVER['HTTP_X_SIGNATUR'] ?? ''), 'funkzugang');
+            $anzahl = con_funk_setzen((array)($daten['zugaenge'] ?? []));
+            con_notiz('funk.gesetzt', (string)$anzahl);
+            antwort(['ok' => true, 'zugaenge' => $anzahl]);
+
+        case 'funk_abholen':
+            $daten = con_pruefe_anfrage(koerper_lesen(), (string)($_SERVER['HTTP_X_SIGNATUR'] ?? ''), 'funk_abholen');
+            con_alte_wegwerfen('funkmessungen');
+            [$liste, $quittung] = con_abholen('funk_abholen', $daten, 'con_funkmessungen_abholen');
+            antwort(['ok' => true, 'meldungen' => $liste] + $quittung);
+
+        /* ---------------- Funkmessung: Seite vom QR-Code ---------------- */
+        case 'funk':
+            $bekannt = con_funk($token) !== null;
+            if (!$bekannt && !con_fehlgriff()) {
+                seiten_kopf();
+                http_response_code(429);
+                exit("Zu viele Versuche von diesem Anschluss. Bitte später erneut.\n");
+            }
+            seiten_kopf(true);
+            require dirname(__DIR__) . '/src/seite_funk.php';
+            exit;
+
         /* ---------------- Newsletter: abmelden ---------------- */
         case 'abmelden':
             $kennung = strtolower(nur_text($_POST['a'] ?? $_GET['a'] ?? ''));
@@ -572,7 +616,8 @@ try {
             exit;
     }
 } catch (ConException $ex) {
-    fehler($ex->getMessage());
+    // 429 heißt für die Seite der Funkmessung: merken und später noch einmal schicken
+    fehler($ex->getMessage(), $ex->getCode() === 429 ? 429 : 400);
 } catch (Throwable $ex) {
     con_notiz('fehler', $ex->getMessage());
     fehler('Unerwarteter Fehler.', 500);

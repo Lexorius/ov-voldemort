@@ -15,6 +15,7 @@ $darf = can('manage_radios');
     <?php if (can('view_sims')): ?>
       <a class="btn btn--sec" href="<?= e(url('sims')) ?>">Karten</a>
     <?php endif; ?>
+    <a class="btn btn--sec" href="<?= e(url('funkmessungen')) ?>">Funkmessung</a>
   </div>
 </div>
 
