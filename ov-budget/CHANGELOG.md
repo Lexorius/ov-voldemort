@@ -1,5 +1,18 @@
 # Änderungsverlauf
 
+## 2.1.105.1
+
+- **PHP 8.5.14: Sicherheitsfassung vom 17.12.2026.** Das Add-on baut sie beim
+  Update aus Alpine edge ein; die Verwaltung zeigt die laufende Fassung und
+  meldet sich, wenn sie älter ist. Die kritischen Lücken treffen das Add-on
+  nicht, behoben sind unter anderem liegen gebliebene temporäre Dateien
+  (CVE-2024-8928) und Abstürze durch OPcache (CVE-2026-150690).
+- **Connector: Der Alarm gilt jetzt ab PHP 8.4.29 / 8.5.14** (bzw. 8.3.38,
+  8.2.37). Er kann nach dem Update also neu anschlagen, obwohl sich am
+  Connector nichts geändert hat: Beim Hoster die neuere PHP-Fassung wählen.
+  Wichtig ist das vor allem, wo PHP als Apache-Modul läuft
+  (CVE-2026-151113, CVE-2026-150630).
+
 ## 2.1.105.0
 
 - **Strichliste: Der Knopf *E-Mail* steht jetzt bei jeder Person.** Geht

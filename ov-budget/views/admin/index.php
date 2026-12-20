@@ -22,7 +22,7 @@ $speicher ??= null; $php ??= null; ?>
       <?= !$php['php2shell'] ? '' : ($php['geschuetzt'] ? 'Die Schutzmaßnahmen aus dem PHP-Advisory sind aktiv (kein Sitzungs-Upload-Fortschritt, keine Backtraces, ein Worker je Anfrage, kleine Anfragen) – das mindert, ersetzt aber kein Update.' : '<strong>Schutzmaßnahmen fehlen</strong> – bitte das Add-on auf die aktuelle Fassung bringen.') ?>
       Das Add-on holt beim Bauen die gepatchte Fassung, sobald Alpine sie liefert: dann einfach die nächste Fassung einspielen und hier nachsehen.
     <?php else: ?>
-      auf dem Stand der Sicherheitsfassungen vom 19.11.2026, PHP2Shell (CVE-2026-109618/-109619) eingeschlossen<?= $php['sicher_ab'] ? ' – mindestens ' . e($php['sicher_ab']) : '' ?>.
+      auf dem Stand der Sicherheitsfassungen vom 17.12.2026, PHP2Shell (CVE-2026-109618/-109619) eingeschlossen<?= $php['sicher_ab'] ? ' – mindestens ' . e($php['sicher_ab']) : '' ?>.
     <?php endif; ?>
     <span class="small muted">Verwaltung → Connectoren prüft die PHP-Fassung der Connectoren mit.</span>
   </div>

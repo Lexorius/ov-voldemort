@@ -46,10 +46,10 @@ RUN set -eux; \
     done; \
     if [ -z "$PHPV" ]; then echo "Kein vollstaendiges PHP-Paketset gefunden"; exit 1; fi; \
     # Sicherheitsfassungen: PHP2Shell (CVE-2026-109618/-109619, 21.10.2026) und die Fassungen vom
-    # 19.11.2026 (u. a. CVE-2026-129496, CVE-2026-126714, CVE-2026-129289) – alles behoben ab
-    # 8.5.13 / 8.4.28 / 8.3.37 / 8.2.36. Der Bau prüft, was Alpine edge geliefert hat, und warnt laut,
+    # 19.11.2026 und 17.12.2026 (u. a. CVE-2026-129496, CVE-2026-151113, CVE-2024-8928) – alles behoben ab
+    # 8.5.14 / 8.4.29 / 8.3.38 / 8.2.37. Der Bau prüft, was Alpine edge geliefert hat, und warnt laut,
     # wenn es älter ist – die Anwendung zeigt die Lage in der Verwaltung und hat Schutzmaßnahmen in der php.ini.
-    case "$PHPV" in 85) SOLL=8.5.13;; 84) SOLL=8.4.28;; 83) SOLL=8.3.37;; *) SOLL=8.2.36;; esac; \
+    case "$PHPV" in 85) SOLL=8.5.14;; 84) SOLL=8.4.29;; 83) SOLL=8.3.38;; *) SOLL=8.2.37;; esac; \
     IST="$(php$PHPV -r 'echo PHP_VERSION;')"; \
     if php$PHPV -r 'exit(version_compare($argv[1], $argv[2], "<") ? 1 : 0);' "$IST" "$SOLL"; then \
         echo "PHP $IST enthält die Sicherheitsfassungen (ab $SOLL)"; \

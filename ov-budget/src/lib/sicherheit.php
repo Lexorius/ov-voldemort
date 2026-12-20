@@ -16,14 +16,18 @@ declare(strict_types=1);
  * Codeausführung über den Zeitzonen-Zwischenspeicher (CVE-2026-129496) und
  * über Sitzungsdateien (CVE-2026-126714, CVE-2026-115560) sowie
  * eingeschleuste Anfragen in PHP-FPM (CVE-2026-129289).
+ *
+ * Sicherheitsrelease vom 17.12.2026 (8.5.14, 8.4.29, 8.3.38, 8.2.37): 15 Meldungen. Die kritischen
+ * treffen das Add-on nicht (PHP als Apache-Modul, JIT, gb18030, escapeshellcmd), wohl aber womöglich
+ * einen Connector beim Hoster, dessen Apache PHP als Modul lädt (CVE-2026-151113, CVE-2026-150630).
  */
 
 /** Ab welcher Fassung je Zweig PHP2Shell geschlossen ist */
 const PHP2SHELL_AB = ['8.5' => '8.5.12', '8.4' => '8.4.27', '8.3' => '8.3.36', '8.2' => '8.2.35'];
-/** Ab welcher Fassung je Zweig alle hier bekannten Lücken geschlossen sind – zuletzt die vom 19.11.2026 */
-const PHP_SICHER_AB = ['8.5' => '8.5.13', '8.4' => '8.4.28', '8.3' => '8.3.37', '8.2' => '8.2.36'];
+/** Ab welcher Fassung je Zweig alle hier bekannten Lücken geschlossen sind – zuletzt die vom 17.12.2026 */
+const PHP_SICHER_AB = ['8.5' => '8.5.14', '8.4' => '8.4.29', '8.3' => '8.3.38', '8.2' => '8.2.37'];
 const PHP_LUECKE = 'PHP2Shell (CVE-2026-109618, CVE-2026-109619)';
-const PHP_LUECKEN_NOVEMBER = 'die Sicherheitsfassungen vom 19.11.2026 (u. a. CVE-2026-129496, CVE-2026-126714, CVE-2026-129289)';
+const PHP_LUECKEN_NEU = 'die Sicherheitsfassungen bis 17.12.2026 (u. a. CVE-2026-151113, CVE-2026-150630, CVE-2024-8928)';
 
 /**
  * nginx: Sicherheitsfassungen vom 18.11.2026 (1.30.7 / 1.31.9 – u. a. HTTP/2, HTTP/3, resolver,
@@ -105,8 +109,8 @@ function php_verwundbar(string $version): ?string
     }
     if (version_compare($v, $ab, '<')) {
         return php2shell_offen($v)
-            ? sprintf('PHP %s ist verwundbar für %s, und es fehlen %s – behoben ab %s.', $v, PHP_LUECKE, PHP_LUECKEN_NOVEMBER, $ab)
-            : sprintf('PHP %s fehlen %s – behoben ab %s.', $v, PHP_LUECKEN_NOVEMBER, $ab);
+            ? sprintf('PHP %s ist verwundbar für %s, und es fehlen %s – behoben ab %s.', $v, PHP_LUECKE, PHP_LUECKEN_NEU, $ab)
+            : sprintf('PHP %s fehlen %s – behoben ab %s.', $v, PHP_LUECKEN_NEU, $ab);
     }
     return null;
 }

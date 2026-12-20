@@ -25,6 +25,11 @@ Port des Add-ons aus dem Internet erreichbar machen. Einzelheiten im Reiter
 (8.5.13 / 8.4.28 / 8.3.37 / 8.2.36). Ab 2.1.95.1 baut das Add-on auf Alpine
 edge, das sie schon liefert; Prüfung und Alarm gelten für diese Fassungen.
 
+**Nachtrag 17.12.2026:** Es gibt wieder neue Sicherheitsfassungen (8.5.14 /
+8.4.29 / 8.3.38 / 8.2.37). Ab 2.1.105.1 gelten Prüfung und Alarm für sie. Die
+kritischen Lücken treffen das Add-on nicht, womöglich aber einen Connector,
+dessen Hoster PHP als Apache-Modul betreibt.
+
 ## Funktionen
 
 ### Als App

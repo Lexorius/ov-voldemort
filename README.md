@@ -55,6 +55,13 @@ statt auf der stabilen Fassung: dort lag 8.5.13 schon, als Alpine 3.24 noch
 8.5.12 lieferte. Prüfung und Alarm gelten jetzt für diese Fassungen; der
 Connector braucht beim Hoster 8.4.28 oder neuer.
 
+**Nachtrag 17.12.2026:** PHP hat mit 8.5.14, 8.4.29, 8.3.38 und 8.2.37 erneut
+[Sicherheitsfassungen](https://www.php.net/ChangeLog-8.php#8.5.14)
+veröffentlicht. Ab Fassung 2.1.105.1 gelten Prüfung und Alarm für sie. Die
+kritischen Lücken treffen das Add-on nicht; ein **Connector** kann betroffen
+sein, wenn der Hoster PHP als Apache-Modul betreibt (CVE-2026-151113,
+CVE-2026-150630) – dort ist **8.4.29 oder neuer** nötig.
+
 ## Was drin ist
 
 ### Planen und Geld

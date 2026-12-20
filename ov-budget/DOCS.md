@@ -3016,6 +3016,25 @@ Hauptfassung, stellt sie das Datenverzeichnis beim ersten Start um – zurück
 auf eine ältere Fassung geht es danach nur über eine Sicherung. Vor jedem
 Update deshalb eine Sicherung anlegen (*Verwaltung → Sicherung*).
 
+### Nachtrag: Sicherheitsfassungen vom 17.12.2026
+
+Am 17.12.2026 sind 8.5.14, 8.4.29, 8.3.38 und 8.2.37 erschienen, mit 15
+Meldungen. Die kritischen setzen etwas voraus, das es im **Add-on** nicht
+gibt: PHP als Apache-Modul (CVE-2026-151113, CVE-2026-150630), den
+JIT-Übersetzer (CVE-2026-150691), den Zeichensatz `gb18030`
+(CVE-2026-151070) oder `escapeshellcmd()` mit alten Zeichensätzen
+(CVE-2026-128988). Treffen können das Add-on zwei kleinere:
+
+* Abgebrochene Anfragen hinterlassen temporäre Dateien und können die Platte
+  füllen (CVE-2024-8928).
+* OPcache kann PHP-Prozesse abstürzen lassen (CVE-2026-150690).
+
+**Connector:** Betreibt der Hoster PHP als Apache-Modul, können dort die
+beiden Apache-Lücken zählen. Er braucht **8.4.29 oder neuer** (bzw. 8.5.14,
+8.3.38, 8.2.37). Ab 2.1.105.1 gelten die Prüfung beim Bauen, die Meldung in
+der Verwaltung und der Alarm in „Ist der Connector sauber?" für diese
+Fassungen.
+
 ### Nachtrag: nginx, Sicherheitsfassungen vom 18. und 23.11.2026
 
 Das nginx-Projekt hat am 18.11.2026 mit 1.30.7 (stabil) und 1.31.9 eine
